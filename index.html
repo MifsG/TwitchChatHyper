@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Активность чата — OBS dock</title>
 <style>
-:root{--bg:#15171d;--panel:#1e212a;--line:#2e3240;--tx:#e8eaf0;--mut:#8f95a8;--acc:#4fd1c5;--hot:#ff6b6b;--sub:#b794f6;--bits:#f6c453;--raid:#63b3ed;--rew:#68d391}
+:root{--bg:#0E0E10;--panel:#18181B;--line:#2e3240;--tx:#F1F1F1;--mut:#8f95a8;--acc:#6441A5;--hot:#ff6b6b;--sub:#b794f6;--bits:#f6c453;--raid:#63b3ed;--rew:#68d391}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.35 "Segoe UI",system-ui,sans-serif}
 body{padding:8px;display:flex;flex-direction:column;gap:8px;min-width:240px}
@@ -14,7 +14,7 @@ input,button{font:inherit;color:var(--tx);background:var(--panel);border:1px sol
 input{flex:1;min-width:0}
 input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 button{cursor:pointer}
-button.main{background:var(--acc);color:#0b1d1b;border-color:var(--acc);font-weight:600}
+button.main{background:var(--acc);color:#F1F1F1;border-color:var(--acc);font-weight:600}
 button:hover{filter:brightness(1.12)}
 .hype{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .hype-top{display:flex;align-items:baseline;gap:8px}
@@ -23,7 +23,7 @@ button:hover{filter:brightness(1.12)}
 .hype-top em{margin-left:auto;font-style:normal;background:var(--hot);color:#2a0c0c;font-weight:700;border-radius:5px;padding:2px 8px;display:none}
 .hype.hot{border-color:var(--hot)}
 .hype.hot .hype-top em{display:block}
-.track{position:relative;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(90deg,#4fd1c5 0%,#68d391 30%,#f6c453 55%,#ff8a5c 78%,#ff4d6d 100%)}
+.track{position:relative;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(90deg,#15141f 0%,#68d391 30%,#f6c453 55%,#ff8a5c 78%,#ff4d6d 100%)}
 .track::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),rgba(0,0,0,.55) calc(25% - 1px) 25%)}
 .cover{position:absolute;top:0;right:0;bottom:0;width:100%;background:#12141a;transition:width .15s linear}
 @media (prefers-reduced-motion:reduce){.cover{transition:none}}
@@ -385,10 +385,10 @@ function drawRoles(rMod, rVip, rSub, rVwr) {
 
   const cx = size / 2, cy = size / 2, r = size / 2 - 4;
   const data = [
-    { label: 'Модераторы', value: rMod, color: '#68d391' },
-    { label: 'VIP',        value: rVip, color: '#f687b3' },
-    { label: 'Sub', value: rSub, color: '#b794f6' },
-    { label: 'Фоллов',    value: rVwr, color: '#8f95a8' }
+    { label: 'Модераторы', value: rMod, color: '#00AD03' },
+    { label: 'VIP',        value: rVip, color: '#E005B9' },
+    { label: 'Sub', value: rSub, color: '#9147FF' },
+    { label: 'Фоллов',    value: rVwr, color: '#F1F1F1' }
   ];
   const total = data.reduce((a, b) => a + b.value, 0);
 
