@@ -48,6 +48,7 @@ li span:last-child{color:var(--mut);font-variant-numeric:tabular-nums;flex:none;
 details{color:var(--mut);font-size:12px}
 details label{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
 details input{flex:none;width:64px}
+details input#exclude{flex:1;width:auto;min-width:120px}
 
 .roles{background:var(--panel);border-radius:8px;padding:10px;display:flex;gap:12px;align-items:center}
 .roles canvas{flex:none;width:120px;height:120px;display:block}
@@ -72,6 +73,7 @@ details input{flex:none;width:64px}
 .live.on span{color:var(--tx);font-weight:600}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
 
+details input{flex:none;width:64px}
 </style>
 </head>
 <body>
@@ -114,12 +116,13 @@ details input{flex:none;width:64px}
 </div>
 
 <details>
-  <summary>Настройка хайп-шкалы</summary>
+  <summary>Настройки</summary>
   <label>Очки за сообщение <input type="number" id="w1" value="1" step="0.5" min="0"></label>
   <label>Бонус за чаттера, молчавшего 30 с <input type="number" id="w2" value="5" step="0.5" min="0"></label>
   <label>Очки за событие (саб, биты, рейд) <input type="number" id="w3" value="8" step="0.5" min="0"></label>
   <label>Затухание, секунд <input type="number" id="tau" value="15" step="1" min="1"></label>
   <label>Очков для 100% (минимум) <input type="number" id="floor" value="40" step="1" min="1"></label>
+  <label>Исключения (боты) <input type="text" id="exclude" placeholder="nightbot, moobot, streamelements, Fossabot" style="flex:1;width:auto"></label>
 </details>
 
 <script>
@@ -133,6 +136,8 @@ const KINDS = {
   hl:    { label: 'выдел.', color: 'var(--acc)', hex: '#4fd1c5' }
 };
 let ws, chan = '', retry = 0, stopped = true, S, autoSwitchTimer = null;
+let wasLive = false;
+let manualStop = false;
 
 function store(k, v) { try { v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -179,25 +184,33 @@ async function checkLive() {
   try {
     const resp = await fetch(`https://decapi.me/twitch/uptime/${chan}`);
     const text = (await resp.text()).trim();
-    
-    // Если в ответе есть слово "offline", значит стрим выключен
     const isLive = !text.toLowerCase().includes('offline');
     
     $('live').className = 'live ' + (isLive ? 'on' : 'off');
     
     if (isLive) {
-      // Форматируем uptime: убираем секунды, оставляем только часы и минуты
       const formatted = text
-        .replace(/,?\s*\d+\s*seconds?/gi, '') // Удаляем секунды и запятую перед ними
+        .replace(/,?\s*\d+\s*seconds?/gi, '')
         .replace(/ hours?/g, 'ч')
         .replace(/ minutes?/g, 'мин')
         .replace(/, /g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
-      
       $('liveText').textContent = 'В эфире: ' + formatted;
+
+      // АВТО-СТАРТ: если стрим начался, мы не слушаем чат, и это не было ручной остановкой
+      if (!wasLive && stopped && !manualStop) {
+        wasLive = true;
+        start();
+      }
     } else {
       $('liveText').textContent = 'Стрим оффлайн';
+
+      // АВТО-СТОП: если стрим закончился, а мы всё ещё слушаем -> останавливаем и сбрасываем
+      if (wasLive && !stopped) {
+        wasLive = false;
+        stop(true); // true = тихий режим, сразу сбрасывает статистику для следующего стрима
+      }
     }
   } catch (e) {
     $('live').className = 'live off';
@@ -276,8 +289,31 @@ function emoteUrl(id) {
   return 'https://static-cdn.jtvnw.net/emoticons/v2/' + id + '/default/dark/1.0';
 }
 
+let excludeSet = new Set();
+
+function parseExcludeList(text) {
+  return text.toLowerCase()
+    .split(/[,;\s]+/)
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+}
+
+function updateExcludeList() {
+  const text = $('exclude').value || '';
+  excludeSet = new Set(parseExcludeList(text));
+  store('exclude', text);
+}
+
+function isExcluded(name) {
+  return excludeSet.has(name.toLowerCase());
+}
+
 function onMsg(m) {
   const t = Date.now(), name = m.tags['display-name'] || m.prefix.split('!')[0], k = name.toLowerCase();
+  
+  // Пропускаем исключённых пользователей (ботов)
+  if (isExcluded(k)) return;
+  
   S.msgs.push({ t, u: k });
   S.total++;
   S.seen.add(k);
@@ -324,6 +360,9 @@ S.users.set(k, u);
 
 function onNotice(m) {
   const g = m.tags, id = g['msg-id'], name = g['display-name'] || g.login || 'аноним';
+  
+  // Пропускаем события от исключённых пользователей
+  if (isExcluded(name)) return;
   if (id === 'sub' || id === 'resub') addEv('sub', name + (id === 'sub' ? ' подписался' : ' продлил, ' + (g['msg-param-cumulative-months'] || '?') + ' мес.'));
   else if (id === 'subgift' || id === 'anonsubgift') addEv('sub', name + ' подарил подписку');
   else if (id === 'submysterygift') addEv('sub', name + ': ' + (g['msg-param-mass-gift-count'] || '?') + ' подарочных подписок');
@@ -487,10 +526,11 @@ function parseChannel(v) {
 function start() {
   const c = parseChannel($('chan').value);
   if (!c) return setStatus('Введите имя канала', 'warn');
-  
-  // Если канал не изменился и мы уже подключены — ничего не делаем
   if (c === chan && !stopped) return;
 
+  manualStop = false; // Сбрасываем флаг ручной остановки
+  wasLive = true;     // Считаем, что мы в эфире (даже если подключились вручную)
+  
   stop(true);
   if (c !== chan) reset();
   chan = c; 
@@ -505,6 +545,9 @@ function start() {
 
 function stop(silent) {
   stopped = true;
+  wasLive = false;
+  if (!silent) manualStop = true; // Только явный клик пользователя ставит этот флаг
+  
   if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; }
   $('go').textContent = 'Подключение';
   stopLiveCheck();
@@ -512,6 +555,11 @@ function stop(silent) {
   $('live').className = 'live off';
   $('liveText').textContent = 'Стрим оффлайн';
   $('ratio').textContent = '—';
+  
+  if (!silent) {
+    setStatus('Остановлено', '');
+    reset();
+  }
 }
 
 $('go').onclick = () => stopped ? start() : stop();
@@ -539,6 +587,23 @@ $('chan').addEventListener('keydown', e => {
 ['w1', 'w2', 'w3'].forEach(id => {
   const v = load(id); if (v !== null) $(id).value = v;
   $(id).onchange = () => store(id, $(id).value);
+});
+
+// Загрузка и обработка списка исключений
+let savedExclude = load('exclude');
+if (!savedExclude) {
+  // Если пользователь ещё ничего не сохранял, задаём стандартных ботов по умолчанию
+  savedExclude = 'nightbot, moobot, streamelements, fossabot';
+  $('exclude').value = savedExclude;
+  store('exclude', savedExclude);
+} else {
+  $('exclude').value = savedExclude;
+}
+updateExcludeList();
+
+$('exclude').addEventListener('input', () => {
+  clearTimeout(window._excludeTimer);
+  window._excludeTimer = setTimeout(updateExcludeList, 500);
 });
 
 const ZONES = [
