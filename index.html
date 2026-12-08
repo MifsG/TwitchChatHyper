@@ -134,7 +134,8 @@ details input{flex:none;width:64px}
   <label>Исключения (боты) <input type="text" id="exclude" placeholder="nightbot, moobot, streamelements, Fossabot" style="flex:1;width:auto"></label>
   <label>Мин. сообщений за 10 сек для спайка <input type="number" id="spikeMin" value="3" step="1" min="2"></label>
   <label>Чувствительность спайка (× стандартного отклонения) <input type="number" id="spikeSd" value="2" step="0.1" min="0.5"></label>
-  <label>Длительность индикации спайка, секунд <input type="number" id="spikeDur" value="15" step="1" min="5"></label>
+  <label>Длительность индикации спайка, секунд <input type="number" id="spikeDur" value="15" step="1" min="1"></label>
+  <button id="resetSettings" type="button" style="margin-top:8px;width:100%;background:var(--line);color:var(--tx);border:1px solid var(--line)">Сбросить настройки</button>
 </details>
 
 <script>
@@ -649,6 +650,20 @@ setInterval(tick, 1000);
 setInterval(renderHype, 150);
 tick();
 renderHype();
+// Сброс всех настроек к значениям по умолчанию
+const DEFAULTS = {
+  w1: '1', w2: '5', w3: '8', tau: '15', floor: '40',
+  spikeMin: '3', spikeSd: '2', spikeDur: '15',
+  exclude: 'nightbot, moobot, streamelements, fossabot'
+};
+
+$('resetSettings').onclick = () => {
+  Object.entries(DEFAULTS).forEach(([id, val]) => {
+    $(id).value = val;
+    store(id, val);
+  });
+  updateExcludeList();
+};
 const saved = load('channel');
 if (saved) { $('chan').value = saved; start(); }
 </script>
