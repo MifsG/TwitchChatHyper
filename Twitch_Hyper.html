@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Активность чата — OBS dock</title>
+<style>
+:root{--bg:#15171d;--panel:#1e212a;--line:#2e3240;--tx:#e8eaf0;--mut:#8f95a8;--acc:#4fd1c5;--hot:#ff6b6b;--sub:#b794f6;--bits:#f6c453;--raid:#63b3ed;--rew:#68d391}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.35 "Segoe UI",system-ui,sans-serif}
+body{padding:8px;display:flex;flex-direction:column;gap:8px;min-width:240px}
+.bar{display:flex;gap:6px}
+input,button{font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+input{flex:1;min-width:0}
+input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{cursor:pointer}
+button.main{background:var(--acc);color:#0b1d1b;border-color:var(--acc);font-weight:600}
+button:hover{filter:brightness(1.12)}
+.status{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.dot.ok{background:var(--rew)}.dot.warn{background:var(--bits)}
+.hype{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.hype-top{display:flex;align-items:baseline;gap:8px}
+.hype-top b{font-size:22px;line-height:1;font-weight:700}
+.hype-top span{color:var(--mut);font-variant-numeric:tabular-nums}
+.hype-top em{margin-left:auto;font-style:normal;background:var(--hot);color:#2a0c0c;font-weight:700;border-radius:5px;padding:2px 8px;display:none}
+.hype.hot{border-color:var(--hot)}
+.hype.hot .hype-top em{display:block}
+.track{position:relative;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(90deg,#4fd1c5 0%,#68d391 30%,#f6c453 55%,#ff8a5c 78%,#ff4d6d 100%)}
+.track::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),rgba(0,0,0,.55) calc(25% - 1px) 25%)}
+.cover{position:absolute;top:0;right:0;bottom:0;width:100%;background:#12141a;transition:width .15s linear}
+@media (prefers-reduced-motion:reduce){.cover{transition:none}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
+.m{background:var(--panel);border-radius:8px;padding:7px 10px}
+.m b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.m span{color:var(--mut);font-size:12px}
+.box{background:var(--panel);border-radius:8px;padding:8px 10px}
+.box h3{margin:0 0 6px;font-size:13px;font-weight:600}
+.box h3 small{color:var(--mut);font-weight:400;margin-left:4px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+ol,ul{margin:0;padding:0;list-style:none}
+li{display:flex;justify-content:space-between;gap:8px;padding:2px 0;align-items:center;transition:font-size .2s ease}
+li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:4px;min-width:0;flex:1}
+li span:last-child{color:var(--mut);font-variant-numeric:tabular-nums;flex:none;font-weight:600}
+.emote{height:18px;width:auto;max-width:110px;vertical-align:middle;image-rendering:auto;flex:none}
+#feed{max-height:170px;overflow:auto}
+#feed li{justify-content:flex-start;gap:6px}
+#feed time{color:var(--mut);font-variant-numeric:tabular-nums;flex:none}
+.k{flex:none;border-radius:4px;padding:0 5px;font-size:11px;font-weight:600;color:#14161c}
+.empty{color:var(--mut)}
+details{color:var(--mut);font-size:12px}
+details label{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+details input{flex:none;width:64px}
+
+.roles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.r{background:var(--panel);border-radius:8px;padding:7px 10px;text-align:center;border-top:3px solid var(--line)}
+.r b{display:block;font-size:20px;font-variant-numeric:tabular-nums;line-height:1.1}
+.r span{color:var(--mut);font-size:11px;display:block;margin-top:2px}
+.r.mod{border-top-color:#68d391}.r.mod b{color:#68d391}
+.r.vip{border-top-color:#f687b3}.r.vip b{color:#f687b3}
+.r.sub{border-top-color:#b794f6}.r.sub b{color:#b794f6}
+.r.vwr{border-top-color:#8f95a8}.r.vwr b{color:#e8eaf0}
+</style>
+</head>
+<body>
+<div class="bar">
+  <input id="chan" placeholder="Имя канала или ссылка" autocomplete="off" spellcheck="false" aria-label="Имя канала">
+  <button id="go" class="main">Подключение</button>
+</div>
+<div class="status"><i class="dot" id="dot"></i><span id="st">Введите канал и нажмите «Старт»</span></div>
+
+<div class="hype" id="hypeBox">
+  <div class="hype-top"><b id="hzone">тихо</b><span id="hpct">0%</span><em>Спайк</em></div>
+  <div class="track"><div class="cover" id="hcover"></div></div>
+</div>
+
+<div class="grid">
+  <div class="m"><b id="m1">0</b><span>сообщ. в мин</span></div>
+  <div class="m"><b id="u5">0</b><span>чаттеров за 5 мин</span></div>
+  <div class="m"><b id="tot">0</b><span>сообщений за стрим</span></div>
+  <div class="m"><b id="usr">0</b><span>чаттеров за стрим</span></div>
+</div>
+
+<div class="roles">
+  <div class="r mod"><b id="rMod">0</b><span>модераторы</span></div>
+  <div class="r vip"><b id="rVip">0</b><span>VIP</span></div>
+  <div class="r sub"><b id="rSub">0</b><span>подписчики</span></div>
+  <div class="r vwr"><b id="rVwr">0</b><span>зрители</span></div>
+</div>
+
+<div class="cols">
+  <div class="box"><h3>Топ чаттеров</h3><ol id="topU"></ol></div>
+  <div class="box"><h3>Топ эмоутов</h3><ol id="topE"></ol></div>
+  <div class="box"><h3>Топ слов</h3><ol id="topW"></ol></div>
+</div>
+
+<div class="box">
+  <h3>События<small>сабы, биты, рейды, награды с текстом</small></h3>
+  <ul id="feed"></ul>
+</div>
+
+<details>
+  <summary>Настройка хайп-шкалы</summary>
+  <label>Очки за сообщение <input type="number" id="w1" value="1" step="0.5" min="0"></label>
+  <label>Бонус за чаттера, молчавшего 30 с <input type="number" id="w2" value="5" step="0.5" min="0"></label>
+  <label>Очки за событие (саб, биты, рейд) <input type="number" id="w3" value="8" step="0.5" min="0"></label>
+  <label>Затухание, секунд <input type="number" id="tau" value="15" step="1" min="1"></label>
+  <label>Очков для 100% (минимум) <input type="number" id="floor" value="40" step="1" min="1"></label>
+</details>
+
+<script>
+const $ = id => document.getElementById(id);
+const RETENTION = 5 * 60 * 1000;
+const KINDS = {
+  sub:   { label: 'саб',   color: 'var(--sub)',  hex: '#b794f6' },
+  bits:  { label: 'биты',  color: 'var(--bits)', hex: '#f6c453' },
+  raid:  { label: 'рейд',  color: 'var(--raid)', hex: '#63b3ed' },
+  reward:{ label: 'награда', color: 'var(--rew)', hex: '#68d391' },
+  hl:    { label: 'выдел.', color: 'var(--acc)', hex: '#4fd1c5' }
+};
+let ws, chan = '', retry = 0, stopped = true, S;
+
+function store(k, v) { try { v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+function reset() {
+  S = { start: Date.now(), msgs: [], total: 0, seen: new Set(), users: new Map(),
+        emotes: new Map(), words: new Map(), hype: 0, hypeT: Date.now(), ref: 0, refT: Date.now(), 
+        lastSeen: new Map(), evs: [], samples: [], spikes: [], peak: 0, spikeUntil: 0, lastSample: Date.now() };
+}
+
+function setStatus(text, cls) { $('st').textContent = text; $('dot').className = 'dot ' + (cls || ''); }
+
+function parse(line) {
+  let tags = {}, rest = line, prefix = '';
+  if (rest[0] === '@') {
+    const i = rest.indexOf(' ');
+    rest.slice(1, i).split(';').forEach(t => { const j = t.indexOf('='); tags[t.slice(0, j)] = t.slice(j + 1); });
+    rest = rest.slice(i + 1);
+  }
+  if (rest[0] === ':') { const i = rest.indexOf(' '); prefix = rest.slice(1, i); rest = rest.slice(i + 1); }
+  let text = '';
+  const ci = rest.indexOf(' :');
+  if (ci > -1) { text = rest.slice(ci + 2); rest = rest.slice(0, ci); }
+  const p = rest.split(' ');
+  return { tags, prefix, cmd: p[0], params: p.slice(1), text };
+}
+
+function connect() {
+  if (stopped) return;
+  setStatus('Подключение…', 'warn');
+  const sock = ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+  sock.onopen = () => {
+    sock.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
+    sock.send('NICK justinfan' + (10000 + Math.floor(Math.random() * 80000)));
+    sock.send('JOIN #' + chan);
+  };
+  sock.onmessage = e => e.data.split('\r\n').forEach(l => l && onLine(sock, l));
+  sock.onclose = () => {
+    if (stopped || sock !== ws) return;
+    setStatus('Связь потеряна, переподключаюсь…', 'warn');
+    setTimeout(connect, Math.min(30000, 1000 * 2 ** retry++));
+  };
+}
+
+function onLine(sock, l) {
+  const m = parse(l);
+  if (m.cmd === 'PING') return sock.send('PONG :tmi.twitch.tv');
+  if (m.cmd === 'RECONNECT') return sock.close();
+  if (m.cmd === 'JOIN' || m.cmd === '366') { retry = 0; return setStatus('Слушаю чат #' + chan, 'ok'); }
+  if (m.cmd === 'PRIVMSG') onMsg(m);
+  else if (m.cmd === 'USERNOTICE') onNotice(m);
+}
+
+const STOP = new Set(('это так как что для при про или его она они оно все вот уже еще ещё нет там тут был была были будет если когда чтобы тоже очень можно просто только ну да не на по из за от до но же бы ли то ты мы вы он ее её их мне меня тебя тебе нас вас ' +
+  'the and for are but not you your with this that have has had was were will just its it is in on of to a an be at by he she they them his her our out get got can like what when how all too very').split(' '));
+
+function countWords(text) {
+  const clean = text.toLowerCase().replace(/https?:\/\/\S+/g, ' ').replace(/@\w+/g, ' ');
+  (clean.match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) || []).forEach(w => {
+    if (w.length < 3 || STOP.has(w) || /^\d+$/.test(w)) return;
+    S.words.set(w, (S.words.get(w) || 0) + 1);
+  });
+}
+
+function decayHype(now) {
+  const dt = Math.max(0, (now - S.hypeT) / 1000);
+  S.hypeT = now;
+  S.hype *= Math.exp(-dt / Math.max(1, w('tau')));
+}
+function bump(x) { decayHype(Date.now()); S.hype += x; }
+
+function addEv(kind, text) {
+  bump(w('w3'));
+  S.evs.push({ t: Date.now(), kind, text });
+  if (S.evs.length > 400) S.evs.shift();
+}
+
+// URL для картинки эмоута (тёмная тема, размер 1.0 = 28x28)
+function emoteUrl(id) {
+  return 'https://static-cdn.jtvnw.net/emoticons/v2/' + id + '/default/dark/1.0';
+}
+
+function onMsg(m) {
+  const t = Date.now(), name = m.tags['display-name'] || m.prefix.split('!')[0], k = name.toLowerCase();
+  S.msgs.push({ t, u: k });
+  S.total++;
+  S.seen.add(k);
+  const prevT = S.lastSeen.get(k);
+  bump(w('w1') + (prevT === undefined || t - prevT > 30000 ? w('w2') : 0));
+  S.lastSeen.set(k, t);
+  const u = S.users.get(k) || { name, n: 0, isMod: false, isVip: false, isSub: false };
+  u.n++; u.name = name;
+  // Устанавливаем флаги ролей (не сбрасываем, если тег не пришёл)
+  if (m.tags.mod === '1') u.isMod = true;
+  if (m.tags.vip === '1') u.isVip = true;
+  if (m.tags.subscriber === '1') u.isSub = true;
+  S.users.set(k, u);
+
+  let text = m.text;
+  if (text.startsWith('\x01ACTION ')) text = text.slice(8).replace(/\x01$/, '');
+  let masked = text;
+  if (m.tags.emotes) {
+    m.tags.emotes.split('/').forEach(g => {
+      const colon = g.indexOf(':');
+      const id = g.slice(0, colon);
+      const ranges = g.slice(colon + 1);
+      (ranges || '').split(',').forEach(r => {
+        const [a, b] = r.split('-').map(Number);
+        const e = text.slice(a, b + 1);
+        if (e) {
+          // Ключуем по ID эмоута, чтобы одинаковые тексты разных эмоутов не сливались
+          const cur = S.emotes.get(id);
+          if (cur) cur.n++;
+          else S.emotes.set(id, { id, name: e, n: 1 });
+          masked = masked.slice(0, a) + ' '.repeat(b - a + 1) + masked.slice(b + 1);
+        }
+      });
+    });
+  }
+  if (!text.startsWith('!')) countWords(masked);
+  if (m.tags.bits) addEv('bits', name + ': ' + m.tags.bits + ' бит');
+  if (m.tags['custom-reward-id']) addEv('reward', name + ': награда — ' + (text.slice(0, 50) || '…'));
+  if (m.tags['msg-id'] === 'highlighted-message') addEv('hl', name + ': выделенное сообщение');
+}
+
+function onNotice(m) {
+  const g = m.tags, id = g['msg-id'], name = g['display-name'] || g.login || 'аноним';
+  if (id === 'sub' || id === 'resub') addEv('sub', name + (id === 'sub' ? ' подписался' : ' продлил, ' + (g['msg-param-cumulative-months'] || '?') + ' мес.'));
+  else if (id === 'subgift' || id === 'anonsubgift') addEv('sub', name + ' подарил подписку');
+  else if (id === 'submysterygift') addEv('sub', name + ': ' + (g['msg-param-mass-gift-count'] || '?') + ' подарочных подписок');
+  else if (id === 'raid') addEv('raid', name + ' зарейдил, зрителей: ' + (g['msg-param-viewerCount'] || '?'));
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+const fmtT = ts => new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const w = id => Math.max(0, parseFloat($(id).value) || 0);
+
+function tick() {
+  const now = Date.now();
+  
+  const cut = S.msgs.findIndex(x => x.t >= now - RETENTION);
+  if (cut === -1) S.msgs.length = 0; else if (cut > 0) S.msgs.splice(0, cut);
+
+  const idx60 = S.msgs.findIndex(x => x.t >= now - 60000);
+  const m1 = idx60 === -1 ? 0 : S.msgs.length - idx60;
+  
+  const idx10 = S.msgs.findIndex(x => x.t >= now - 10000);
+  const r10 = idx10 === -1 ? 0 : S.msgs.length - idx10;
+
+  const idx300 = S.msgs.findIndex(x => x.t >= now - 300000);
+  const u5 = idx300 === -1 ? 0 : new Set(S.msgs.slice(idx300).map(x => x.u)).size;
+  
+  S.peak = Math.max(S.peak, m1);
+
+  if (now - S.lastSample >= 5000) {
+    S.lastSample = now;
+    const prev = S.samples.slice(-360);
+    if (prev.length >= 12) {
+      const mean = prev.reduce((a, b) => a + b, 0) / prev.length;
+      const sd = Math.sqrt(prev.reduce((a, b) => a + (b - mean) ** 2, 0) / prev.length);
+      if (r10 >= 5 && m1 > mean + 2 * sd) { S.spikes.push(now); S.spikeUntil = now + 15000; }
+    }
+    S.samples.push(m1);
+    if (S.samples.length > 720) S.samples.shift();
+    S.spikes = S.spikes.filter(t => t >= now - RETENTION);
+  }
+
+  $('m1').textContent = m1;
+  $('u5').textContent = u5;
+  $('tot').textContent = S.total;
+  $('usr').textContent = S.seen.size;
+// Подсчёт зрителей по ролям (один пользователь может быть в нескольких категориях)
+  let rMod = 0, rVip = 0, rSub = 0, rVwr = 0;
+  for (const u of S.users.values()) {
+    if (u.isMod) rMod++;
+    if (u.isVip) rVip++;
+    if (u.isSub) rSub++;
+    // Обычный зритель — тот, у кого нет ни одной из трёх ролей
+    if (!u.isMod && !u.isVip && !u.isSub) rVwr++;
+  }
+  $('rMod').textContent = rMod;
+  $('rVip').textContent = rVip;
+  $('rSub').textContent = rSub;
+  $('rVwr').textContent = rVwr;
+
+  const top = (map, f) => [...map.entries()].sort((a, b) => f(b[1]) - f(a[1])).slice(0, 10);
+
+  // Функция для вычисления размера шрифта по позиции (от 20px до 12px)
+  const fontSize = (i) => (20 - i * 0.9).toFixed(1) + 'px';
+
+  $('topU').innerHTML = top(S.users, v => v.n).map(([, v], i) => 
+    `<li style="font-size:${fontSize(i)}"><span>${esc(v.name)}</span><span>${v.n}</span></li>`
+  ).join('') || '<li class="empty">Пока пусто</li>';
+
+  // Топ эмоутов — с картинками
+  $('topE').innerHTML = top(S.emotes, v => v.n).map(([, v], i) => {
+    const url = emoteUrl(v.id);
+    const title = esc(v.name) + ' (×' + v.n + ')';
+    const emoteSize = Math.max(14, 22 - i * 0.8); // Картинки тоже уменьшаются
+    return `<li style="font-size:${fontSize(i)}"><span title="${title}"><img class="emote" src="${url}" alt="${esc(v.name)}" style="height:${emoteSize}px" onerror="this.replaceWith(document.createTextNode('${esc(v.name).replace(/'/g, "\\'")}'))"><span style="color:var(--mut);font-size:0.85em">${esc(v.name)}</span></span><span>${v.n}</span></li>`;
+  }).join('') || '<li class="empty">Эмоутов пока нет</li>';
+
+  $('topW').innerHTML = top(S.words, v => v).map(([k, v], i) => 
+    `<li style="font-size:${fontSize(i)}"><span>${esc(k)}</span><span>${v}</span></li>`
+  ).join('') || '<li class="empty">Слов пока нет</li>';
+}
+
+function parseChannel(v) {
+  v = v.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^(www\.)?twitch\.tv\//, '').replace(/^#/, '').split(/[/?]/)[0];
+  return v.replace(/[^a-z0-9_]/g, '');
+}
+
+function start() {
+  const c = parseChannel($('chan').value);
+  if (!c) return setStatus('Введите имя канала', 'warn');
+  stop(true);
+  if (c !== chan) reset();
+  chan = c; $('chan').value = c; store('channel', c);
+  stopped = false; retry = 0;
+  $('go').textContent = 'Отключить';
+  connect();
+}
+
+function stop(silent) {
+  stopped = true;
+  if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; }
+  $('go').textContent = 'Подключение';
+}
+
+$('go').onclick = () => stopped ? start() : stop();
+$('chan').onkeydown = e => { if (e.key === 'Enter') start(); };
+['w1', 'w2', 'w3'].forEach(id => {
+  const v = load(id); if (v !== null) $(id).value = v;
+  $(id).onchange = () => store(id, $(id).value);
+});
+
+const ZONES = [
+  [25, 'тихо', '#8f95a8'], [50, 'разогрев', '#4fd1c5'], [75, 'жарко', '#f6c453'],
+  [90, 'хайп', '#ff8a5c'], [101, 'взрыв', '#ff4d6d']
+];
+
+function renderHype() {
+  const now = Date.now();
+  decayHype(now);
+  const dtRef = Math.max(0, (now - S.refT) / 1000);
+  S.refT = now;
+  S.ref = Math.max(w('floor') || 1, S.ref * Math.pow(0.5, dtRef / 120), S.hype);
+  const level = Math.min(100, S.hype / S.ref * 100);
+  const z = ZONES.find(zn => level < zn[0]);
+  $('hcover').style.width = (100 - level) + '%';
+  $('hzone').textContent = z[1];
+  $('hzone').style.color = z[2];
+  $('hpct').textContent = Math.round(level) + '%';
+  $('hypeBox').classList.toggle('hot', now < S.spikeUntil);
+}
+
+reset();
+setInterval(tick, 1000);
+setInterval(renderHype, 150);
+tick();
+renderHype();
+const saved = load('channel');
+if (saved) { $('chan').value = saved; start(); }
+</script>
+</body>
+</html>
