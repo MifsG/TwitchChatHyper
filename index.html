@@ -94,7 +94,7 @@ details input{flex:none;width:64px}
   <div class="m"><b id="u5">0</b><span>чаттеров за 5 мин</span></div>
   <div class="m"><b id="tot">0</b><span>сообщений за стрим</span></div>
   <div class="m"><b id="usr">0</b><span>чаттеров за стрим</span></div>
-  <div class="m" style="grid-column:span 2"><b id="ratio">—</b><span>Чаттер/Зритель</span></div>
+  <div class="m" style="grid-column:span 2"><b id="ratio">—</b><span>Чаттер/Зритель - Волвеченность%</span></div>
 </div>
 
 <div class="roles">
@@ -132,7 +132,7 @@ const KINDS = {
   reward:{ label: 'награда', color: 'var(--rew)', hex: '#68d391' },
   hl:    { label: 'выдел.', color: 'var(--acc)', hex: '#4fd1c5' }
 };
-let ws, chan = '', retry = 0, stopped = true, S;
+let ws, chan = '', retry = 0, stopped = true, S, autoSwitchTimer = null;
 
 function store(k, v) { try { v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -348,8 +348,8 @@ function drawRoles(rMod, rVip, rSub, rVwr) {
   const data = [
     { label: 'Модераторы', value: rMod, color: '#68d391' },
     { label: 'VIP',        value: rVip, color: '#f687b3' },
-    { label: 'Подписчики', value: rSub, color: '#b794f6' },
-    { label: 'Зрители',    value: rVwr, color: '#8f95a8' }
+    { label: 'Sub', value: rSub, color: '#b794f6' },
+    { label: 'Фоллов',    value: rVwr, color: '#8f95a8' }
   ];
   const total = data.reduce((a, b) => a + b.value, 0);
 
@@ -487,10 +487,17 @@ function parseChannel(v) {
 function start() {
   const c = parseChannel($('chan').value);
   if (!c) return setStatus('Введите имя канала', 'warn');
+  
+  // Если канал не изменился и мы уже подключены — ничего не делаем
+  if (c === chan && !stopped) return;
+
   stop(true);
   if (c !== chan) reset();
-  chan = c; $('chan').value = c; store('channel', c);
-  stopped = false; retry = 0;
+  chan = c; 
+  $('chan').value = c; 
+  store('channel', c);
+  stopped = false; 
+  retry = 0;
   $('go').textContent = 'Отключить';
   connect();
   startLiveCheck();
@@ -508,14 +515,34 @@ function stop(silent) {
 }
 
 $('go').onclick = () => stopped ? start() : stop();
-$('chan').onkeydown = e => { if (e.key === 'Enter') start(); };
+
+// Автоматическое переключение с задержкой 1 секунда после окончания ввода
+$('chan').addEventListener('input', () => {
+  clearTimeout(autoSwitchTimer);
+  autoSwitchTimer = setTimeout(() => {
+    const c = parseChannel($('chan').value);
+    if (c && c !== chan) {
+      start(); // Автоматически переключаем, если канал изменился
+    } else if (c) {
+      $('chan').value = c; // Просто форматируем ввод (убираем лишние символы)
+    }
+  }, 1000); // Ждем 1000 мс (1 секунду) тишины после ввода
+});
+
+// Оставляем Enter для мгновенного подключения, если пользователь не хочет ждать
+$('chan').addEventListener('keydown', e => { 
+  if (e.key === 'Enter') {
+    clearTimeout(autoSwitchTimer); // Отменяем отложенный запуск
+    start(); 
+  }
+});
 ['w1', 'w2', 'w3'].forEach(id => {
   const v = load(id); if (v !== null) $(id).value = v;
   $(id).onchange = () => store(id, $(id).value);
 });
 
 const ZONES = [
-  [25, 'тихо', '#8f95a8'], [50, 'разогрев', '#4fd1c5'], [75, 'жарко', '#f6c453'],
+  [25, 'тишина', '#8f95a8'], [50, 'норма', '#4fd1c5'], [75, 'интерес', '#f6c453'],
   [90, 'хайп', '#ff8a5c'], [101, 'взрыв', '#ff4d6d']
 ];
 
