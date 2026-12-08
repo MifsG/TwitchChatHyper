@@ -21,8 +21,17 @@ button:hover{filter:brightness(1.12)}
 .hype-top b{font-size:22px;line-height:1;font-weight:700}
 .hype-top span{color:var(--mut);font-variant-numeric:tabular-nums}
 .hype-top em{margin-left:auto;font-style:normal;background:var(--hot);color:#2a0c0c;font-weight:700;border-radius:5px;padding:2px 8px;display:none}
-.hype.hot{border-color:var(--hot)}
+.hype.hot{
+  border-color:var(--hot);
+  background:linear-gradient(135deg, rgba(255, 107, 107, 0.12) 0%, var(--panel) 100%);
+  animation:hypeGlow 1.5s ease-in-out infinite;
+}
 .hype.hot .hype-top em{display:block}
+
+@keyframes hypeGlow{
+  0%, 100%{background:linear-gradient(135deg, rgba(255, 107, 107, 0.12) 0%, var(--panel) 100%)}
+  50%{background:linear-gradient(135deg, rgba(255, 107, 107, 0.25) 0%, var(--panel) 100%)}
+}
 .track{position:relative;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(90deg,#15141f 0%,#68d391 30%,#f6c453 55%,#ff8a5c 78%,#ff4d6d 100%)}
 .track::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),rgba(0,0,0,.55) calc(25% - 1px) 25%)}
 .cover{position:absolute;top:0;right:0;bottom:0;width:100%;background:#12141a;transition:width .15s linear}
@@ -117,12 +126,15 @@ details input{flex:none;width:64px}
 
 <details>
   <summary>Настройки</summary>
-  <label>Очки за сообщение <input type="number" id="w1" value="1" step="0.5" min="0"></label>
-  <label>Бонус за чаттера, молчавшего 30 с <input type="number" id="w2" value="5" step="0.5" min="0"></label>
+  <label>Очки за сообщение <input type="number" id="w1" value="1" step="0.5" min="1"></label>
+  <label>Бонус за чаттера, молчавшего 30 с <input type="number" id="w2" value="5" step="0.5" min="1"></label>
   <label>Очки за событие (саб, биты, рейд) <input type="number" id="w3" value="8" step="0.5" min="0"></label>
   <label>Затухание, секунд <input type="number" id="tau" value="15" step="1" min="1"></label>
   <label>Очков для 100% (минимум) <input type="number" id="floor" value="40" step="1" min="1"></label>
   <label>Исключения (боты) <input type="text" id="exclude" placeholder="nightbot, moobot, streamelements, Fossabot" style="flex:1;width:auto"></label>
+  <label>Мин. сообщений за 10 сек для спайка <input type="number" id="spikeMin" value="3" step="1" min="2"></label>
+  <label>Чувствительность спайка (× стандартного отклонения) <input type="number" id="spikeSd" value="2" step="0.1" min="0.5"></label>
+  <label>Длительность индикации спайка, секунд <input type="number" id="spikeDur" value="15" step="1" min="5"></label>
 </details>
 
 <script>
@@ -461,18 +473,24 @@ function tick() {
   
   S.peak = Math.max(S.peak, m1);
 
-  if (now - S.lastSample >= 5000) {
-    S.lastSample = now;
-    const prev = S.samples.slice(-360);
-    if (prev.length >= 12) {
-      const mean = prev.reduce((a, b) => a + b, 0) / prev.length;
-      const sd = Math.sqrt(prev.reduce((a, b) => a + (b - mean) ** 2, 0) / prev.length);
-      if (r10 >= 5 && m1 > mean + 2 * sd) { S.spikes.push(now); S.spikeUntil = now + 15000; }
+if (now - S.lastSample >= 5000) {
+  S.lastSample = now;
+  const prev = S.samples.slice(-360);
+  if (prev.length >= 12) {
+    const mean = prev.reduce((a, b) => a + b, 0) / prev.length;
+    const sd = Math.sqrt(prev.reduce((a, b) => a + (b - mean) ** 2, 0) / prev.length);
+    const spikeMin = w('spikeMin');
+    const spikeSd = w('spikeSd');
+    const spikeDur = w('spikeDur') * 1000;
+    if (r10 >= spikeMin && m1 > mean + spikeSd * sd) { 
+      S.spikes.push(now); 
+      S.spikeUntil = now + spikeDur; 
     }
-    S.samples.push(m1);
-    if (S.samples.length > 720) S.samples.shift();
-    S.spikes = S.spikes.filter(t => t >= now - RETENTION);
   }
+  S.samples.push(m1);
+  if (S.samples.length > 720) S.samples.shift();
+  S.spikes = S.spikes.filter(t => t >= now - RETENTION);
+}
 
   $('m1').textContent = m1;
   $('u5').textContent = u5;
@@ -584,7 +602,7 @@ $('chan').addEventListener('keydown', e => {
     start(); 
   }
 });
-['w1', 'w2', 'w3'].forEach(id => {
+['w1', 'w2', 'w3', 'spikeMin', 'spikeSd', 'spikeDur'].forEach(id => {
   const v = load(id); if (v !== null) $(id).value = v;
   $(id).onchange = () => store(id, $(id).value);
 });
