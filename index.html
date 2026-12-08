@@ -16,9 +16,6 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid
 button{cursor:pointer}
 button.main{background:var(--acc);color:#0b1d1b;border-color:var(--acc);font-weight:600}
 button:hover{filter:brightness(1.12)}
-.status{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}
-.dot.ok{background:var(--rew)}.dot.warn{background:var(--bits)}
 .hype{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .hype-top{display:flex;align-items:baseline;gap:8px}
 .hype-top b{font-size:22px;line-height:1;font-weight:700}
@@ -52,14 +49,29 @@ details{color:var(--mut);font-size:12px}
 details label{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
 details input{flex:none;width:64px}
 
-.roles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.r{background:var(--panel);border-radius:8px;padding:7px 10px;text-align:center;border-top:3px solid var(--line)}
-.r b{display:block;font-size:20px;font-variant-numeric:tabular-nums;line-height:1.1}
-.r span{color:var(--mut);font-size:11px;display:block;margin-top:2px}
-.r.mod{border-top-color:#68d391}.r.mod b{color:#68d391}
-.r.vip{border-top-color:#f687b3}.r.vip b{color:#f687b3}
-.r.sub{border-top-color:#b794f6}.r.sub b{color:#b794f6}
-.r.vwr{border-top-color:#8f95a8}.r.vwr b{color:#e8eaf0}
+.roles{background:var(--panel);border-radius:8px;padding:10px;display:flex;gap:12px;align-items:center}
+.roles canvas{flex:none;width:120px;height:120px;display:block}
+.legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.legend .row{display:flex;align-items:center;gap:6px;font-size:12px}
+.legend .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.legend .dot.total{background:#f6c453;border:2px solid #1e212a;box-sizing:border-box}
+.legend .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.legend .val{color:var(--mut);font-variant-numeric:tabular-nums;font-weight:600}
+.legend .empty{color:var(--mut);font-size:12px;text-align:center;padding:20px 0}
+
+.status{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mut);font-size:12px;padding:6px 10px;background:var(--panel);border-radius:6px}
+.status-left{display:flex;align-items:center;gap:6px;min-width:0;flex:1;overflow:hidden}
+.status-left span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
+.dot.ok{background:var(--rew)}.dot.warn{background:var(--bits)}
+.live{display:flex;align-items:center;gap:5px;font-size:12px;flex:none}
+.live .pulse{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
+.live.on .pulse{background:var(--hot);box-shadow:0 0 8px var(--hot);animation:pulse 1.5s infinite}
+.live.off .pulse{background:var(--mut)}
+.live span{color:var(--mut);white-space:nowrap}
+.live.on span{color:var(--tx);font-weight:600}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
 </style>
 </head>
 <body>
@@ -67,7 +79,10 @@ details input{flex:none;width:64px}
   <input id="chan" placeholder="Имя канала или ссылка" autocomplete="off" spellcheck="false" aria-label="Имя канала">
   <button id="go" class="main">Подключение</button>
 </div>
-<div class="status"><i class="dot" id="dot"></i><span id="st">Введите канал и нажмите «Старт»</span></div>
+<div class="status">
+  <span class="status-left"><i class="dot" id="dot"></i><span id="st">Введите канал и нажмите «Старт»</span></span>
+  <span class="live" id="live"><i class="pulse"></i><span id="liveText">—</span></span>
+</div>
 
 <div class="hype" id="hypeBox">
   <div class="hype-top"><b id="hzone">тихо</b><span id="hpct">0%</span><em>Спайк</em></div>
@@ -79,13 +94,12 @@ details input{flex:none;width:64px}
   <div class="m"><b id="u5">0</b><span>чаттеров за 5 мин</span></div>
   <div class="m"><b id="tot">0</b><span>сообщений за стрим</span></div>
   <div class="m"><b id="usr">0</b><span>чаттеров за стрим</span></div>
+  <div class="m" style="grid-column:span 2"><b id="ratio">—</b><span>Чаттер/Зритель</span></div>
 </div>
 
 <div class="roles">
-  <div class="r mod"><b id="rMod">0</b><span>модераторы</span></div>
-  <div class="r vip"><b id="rVip">0</b><span>VIP</span></div>
-  <div class="r sub"><b id="rSub">0</b><span>подписчики</span></div>
-  <div class="r vwr"><b id="rVwr">0</b><span>зрители</span></div>
+  <canvas id="pie"></canvas>
+  <div class="legend" id="legend"></div>
 </div>
 
 <div class="cols">
@@ -144,6 +158,67 @@ function parse(line) {
   if (ci > -1) { text = rest.slice(ci + 2); rest = rest.slice(0, ci); }
   const p = rest.split(' ');
   return { tags, prefix, cmd: p[0], params: p.slice(1), text };
+}
+let liveInterval = null;
+
+let viewerCount = 0;
+
+async function checkViewerCount() {
+  if (!chan) return;
+  try {
+    const resp = await fetch(`https://decapi.me/twitch/viewercount/${chan}`);
+    const text = (await resp.text()).trim();
+    viewerCount = parseInt(text) || 0;
+  } catch (e) {
+    viewerCount = 0;
+  }
+}
+
+async function checkLive() {
+  if (!chan) return;
+  try {
+    const resp = await fetch(`https://decapi.me/twitch/uptime/${chan}`);
+    const text = (await resp.text()).trim();
+    
+    // Если в ответе есть слово "offline", значит стрим выключен
+    const isLive = !text.toLowerCase().includes('offline');
+    
+    $('live').className = 'live ' + (isLive ? 'on' : 'off');
+    
+    if (isLive) {
+      // Форматируем uptime: убираем секунды, оставляем только часы и минуты
+      const formatted = text
+        .replace(/,?\s*\d+\s*seconds?/gi, '') // Удаляем секунды и запятую перед ними
+        .replace(/ hours?/g, 'ч')
+        .replace(/ minutes?/g, 'мин')
+        .replace(/, /g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      
+      $('liveText').textContent = 'В эфире: ' + formatted;
+    } else {
+      $('liveText').textContent = 'Стрим оффлайн';
+    }
+  } catch (e) {
+    $('live').className = 'live off';
+    $('liveText').textContent = 'Ошибка проверки';
+  }
+}
+
+function startLiveCheck() {
+  stopLiveCheck();
+  checkLive(); // Сразу проверяем
+  checkViewerCount();
+  liveInterval = setInterval(() => {
+    checkLive();
+    checkViewerCount();
+  }, 30000); // Каждые 30 сек
+}
+function stopLiveCheck() {
+  if (liveInterval) {
+    clearInterval(liveInterval);
+    liveInterval = null;
+  }
 }
 
 function connect() {
@@ -209,13 +284,16 @@ function onMsg(m) {
   const prevT = S.lastSeen.get(k);
   bump(w('w1') + (prevT === undefined || t - prevT > 30000 ? w('w2') : 0));
   S.lastSeen.set(k, t);
-  const u = S.users.get(k) || { name, n: 0, isMod: false, isVip: false, isSub: false };
-  u.n++; u.name = name;
-  // Устанавливаем флаги ролей (не сбрасываем, если тег не пришёл)
-  if (m.tags.mod === '1') u.isMod = true;
-  if (m.tags.vip === '1') u.isVip = true;
-  if (m.tags.subscriber === '1') u.isSub = true;
-  S.users.set(k, u);
+const u = S.users.get(k) || { name, n: 0, role: 'viewer' };
+u.n++; u.name = name;
+// Приоритет ролей: мод > VIP > саб > обычный
+const prio = { viewer: 0, sub: 1, vip: 2, mod: 3 };
+const newRole = m.tags.mod === '1' ? 'mod' 
+              : m.tags.vip === '1' ? 'vip' 
+              : m.tags.subscriber === '1' ? 'sub' 
+              : 'viewer';
+if (prio[newRole] > prio[u.role]) u.role = newRole;
+S.users.set(k, u);
 
   let text = m.text;
   if (text.startsWith('\x01ACTION ')) text = text.slice(8).replace(/\x01$/, '');
@@ -256,6 +334,77 @@ function esc(s) { const d = document.createElement('div'); d.textContent = s; re
 const fmtT = ts => new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const w = id => Math.max(0, parseFloat($(id).value) || 0);
 
+function drawRoles(rMod, rVip, rSub, rVwr) {
+  const c = $('pie'), dpr = window.devicePixelRatio || 1;
+  const size = 120;
+  if (c.width !== size * dpr || c.height !== size * dpr) {
+    c.width = size * dpr; c.height = size * dpr;
+  }
+  const x = c.getContext('2d');
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.clearRect(0, 0, size, size);
+
+  const cx = size / 2, cy = size / 2, r = size / 2 - 4;
+  const data = [
+    { label: 'Модераторы', value: rMod, color: '#68d391' },
+    { label: 'VIP',        value: rVip, color: '#f687b3' },
+    { label: 'Подписчики', value: rSub, color: '#b794f6' },
+    { label: 'Зрители',    value: rVwr, color: '#8f95a8' }
+  ];
+  const total = data.reduce((a, b) => a + b.value, 0);
+
+  // Рисуем секторы
+  if (total > 0) {
+    let start = -Math.PI / 2;
+    data.forEach(d => {
+      if (d.value === 0) return;
+      const angle = (d.value / total) * Math.PI * 2;
+      x.beginPath();
+      x.moveTo(cx, cy);
+      x.arc(cx, cy, r, start, start + angle);
+      x.closePath();
+      x.fillStyle = d.color;
+      x.fill();
+      start += angle;
+    });
+    // Дырка в центре (donut) — для современного вида
+    x.beginPath();
+    x.arc(cx, cy, r * 0.55, 0, Math.PI * 2);
+    x.fillStyle = '#1e212a';
+    x.fill();
+    // Число в центре
+    x.fillStyle = '#e8eaf0';
+    x.font = '600 18px system-ui';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText(total, cx, cy);
+  } else {
+    // Пустое состояние
+    x.beginPath();
+    x.arc(cx, cy, r, 0, Math.PI * 2);
+    x.strokeStyle = '#2e3240';
+    x.lineWidth = 2;
+    x.stroke();
+  }
+
+  // Легенда справа
+  const legend = $('legend');
+  if (total === 0) {
+    legend.innerHTML = '<div class="empty">Пока нет данных</div>';
+    return;
+  }
+  legend.innerHTML = data
+    .filter(d => d.value > 0)
+    .map(d => {
+      const pct = Math.round(d.value / total * 100);
+      return `<div class="row">
+        <span class="dot" style="background:${d.color}"></span>
+        <span class="lbl">${d.label}</span>
+        <span class="val">${d.value} · ${pct}%</span>
+      </div>`;
+    }).join('');
+}
+
 function tick() {
   const now = Date.now();
   
@@ -290,19 +439,23 @@ function tick() {
   $('u5').textContent = u5;
   $('tot').textContent = S.total;
   $('usr').textContent = S.seen.size;
-// Подсчёт зрителей по ролям (один пользователь может быть в нескольких категориях)
-  let rMod = 0, rVip = 0, rSub = 0, rVwr = 0;
-  for (const u of S.users.values()) {
-    if (u.isMod) rMod++;
-    if (u.isVip) rVip++;
-    if (u.isSub) rSub++;
-    // Обычный зритель — тот, у кого нет ни одной из трёх ролей
-    if (!u.isMod && !u.isVip && !u.isSub) rVwr++;
-  }
-  $('rMod').textContent = rMod;
-  $('rVip').textContent = rVip;
-  $('rSub').textContent = rSub;
-  $('rVwr').textContent = rVwr;
+// Соотношение чаттеров к зрителям
+if (viewerCount > 0) {
+  const activeChatters = u5; // Чаттеры за последние 5 минут
+  const pct = Math.round((activeChatters / viewerCount) * 100);
+  $('ratio').innerHTML = `${activeChatters}/${viewerCount} <span style="color:var(--mut);font-size:14px">· ${pct}%</span>`;
+} else {
+  $('ratio').textContent = '—';
+}
+// Подсчёт зрителей по ролям (каждый пользователь в одной категории)
+let rMod = 0, rVip = 0, rSub = 0, rVwr = 0;
+for (const u of S.users.values()) {
+  if (u.role === 'mod') rMod++;
+  else if (u.role === 'vip') rVip++;
+  else if (u.role === 'sub') rSub++;
+  else rVwr++;
+}
+drawRoles(rMod, rVip, rSub, rVwr);
 
   const top = (map, f) => [...map.entries()].sort((a, b) => f(b[1]) - f(a[1])).slice(0, 10);
 
@@ -340,12 +493,18 @@ function start() {
   stopped = false; retry = 0;
   $('go').textContent = 'Отключить';
   connect();
+  startLiveCheck();
 }
 
 function stop(silent) {
   stopped = true;
   if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; }
   $('go').textContent = 'Подключение';
+  stopLiveCheck();
+  viewerCount = 0;
+  $('live').className = 'live off';
+  $('liveText').textContent = 'Стрим оффлайн';
+  $('ratio').textContent = '—';
 }
 
 $('go').onclick = () => stopped ? start() : stop();
