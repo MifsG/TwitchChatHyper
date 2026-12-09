@@ -5,108 +5,90 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Активность чата — OBS dock</title>
 <style>
-:root{--bg:#0E0E10;--panel:#18181B;--line:#2e3240;--tx:#F1F1F1;--mut:#8f95a8;--acc:#6441A5;--hot:#ff6b6b;--sub:#b794f6;--bits:#f6c453;--raid:#63b3ed;--rew:#68d391}
+:root{--bg:#0E0E10;--panel:#18181B;--line:#2e3240;--tx:#F1F1F1;--mut:#8f95a8;--acc:#6441A5;--hot:#ff6b6b;--rew:#68d391;--bits:#f6c453}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.35 "Segoe UI",system-ui,sans-serif}
 body{padding:8px;display:flex;flex-direction:column;gap:8px;min-width:240px}
 .bar{display:flex;gap:6px}
 input,button{font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
 input{flex:1;min-width:0}
-input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 button{cursor:pointer}
-button.main{background:var(--acc);color:#F1F1F1;border-color:var(--acc);font-weight:600}
 button:hover{filter:brightness(1.12)}
-.hype{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.hype-top{display:flex;align-items:baseline;gap:8px}
-.hype-top b{font-size:22px;line-height:1;font-weight:700}
-.hype-top span{color:var(--mut);font-variant-numeric:tabular-nums}
-.hype-top em{margin-left:auto;font-style:normal;background:var(--hot);color:#2a0c0c;font-weight:700;border-radius:5px;padding:2px 8px;display:none}
-.hype.hot{
-  border-color:var(--hot);
-  background:linear-gradient(135deg, rgba(255, 107, 107, 0.12) 0%, var(--panel) 100%);
-  animation:hypeGlow 1.5s ease-in-out infinite;
-}
-.hype.hot .hype-top em{display:block}
-
-@keyframes hypeGlow{
-  0%, 100%{background:linear-gradient(135deg, rgba(255, 107, 107, 0.12) 0%, var(--panel) 100%)}
-  50%{background:linear-gradient(135deg, rgba(255, 107, 107, 0.25) 0%, var(--panel) 100%)}
-}
-.track{position:relative;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(90deg,#15141f 0%,#68d391 30%,#f6c453 55%,#ff8a5c 78%,#ff4d6d 100%)}
-.track::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),rgba(0,0,0,.55) calc(25% - 1px) 25%)}
-.cover{position:absolute;top:0;right:0;bottom:0;width:100%;background:#12141a;transition:width .15s linear}
-@media (prefers-reduced-motion:reduce){.cover{transition:none}}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
-.m{background:var(--panel);border-radius:8px;padding:7px 10px}
-.m b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
-.m span{color:var(--mut);font-size:12px}
-.box{background:var(--panel);border-radius:8px;padding:8px 10px}
-.box h3{margin:0 0 6px;font-size:13px;font-weight:600}
-.box h3 small{color:var(--mut);font-weight:400;margin-left:4px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-ol,ul{margin:0;padding:0;list-style:none}
-li{display:flex;justify-content:space-between;gap:8px;padding:2px 0;align-items:center;transition:font-size .2s ease}
-li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:4px;min-width:0;flex:1}
-li span:last-child{color:var(--mut);font-variant-numeric:tabular-nums;flex:none;font-weight:600}
-.emote{height:18px;width:auto;max-width:110px;vertical-align:middle;image-rendering:auto;flex:none}
-#feed{max-height:170px;overflow:auto}
-#feed li{justify-content:flex-start;gap:6px}
-#feed time{color:var(--mut);font-variant-numeric:tabular-nums;flex:none}
-.k{flex:none;border-radius:4px;padding:0 5px;font-size:11px;font-weight:600;color:#14161c}
-.empty{color:var(--mut)}
-details{color:var(--mut);font-size:12px}
-details label{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
-details input{flex:none;width:64px}
-details input#exclude{flex:1;width:auto;min-width:120px}
-
-.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.chart-box{background:var(--panel);border-radius:8px;padding:10px}
-.chart-box h3{margin:0 0 8px;font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline}
-.chart-box h3 small{color:var(--mut);font-weight:400;font-size:12px}
-
-.roles{display:flex;gap:12px;align-items:center}
-.roles canvas{flex:none;width:100px;height:100px;display:block}
-.legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.legend .row{display:flex;align-items:center;gap:6px;font-size:11px}
-.legend .dot{width:8px;height:8px;border-radius:50%;flex:none}
-.legend .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.legend .val{color:var(--mut);font-variant-numeric:tabular-nums;font-weight:600}
-.legend .empty{color:var(--mut);font-size:11px;text-align:center;padding:10px 0}
-
-.rating-chart{display:flex;flex-direction:column;align-items:center;gap:8px}
-.rating-chart canvas{width:120px;height:120px;display:block}
-.rating-legend{text-align:center;font-size:12px;color:var(--mut);line-height:1.4;max-width:100%}
-.rating-legend b{color:var(--tx);font-size:14px;display:block;margin-bottom:4px}
-
+button.main{background:var(--acc);border-color:var(--acc);font-weight:600}
+.panel,.m,.box,.chart-box{background:var(--panel);border-radius:8px}
 .status{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mut);font-size:12px;padding:6px 10px;background:var(--panel);border-radius:6px}
-.status-left{display:flex;align-items:center;gap:6px;min-width:0;flex:1;overflow:hidden}
+.status-left{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
 .status-left span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
 .dot.ok{background:var(--rew)}.dot.warn{background:var(--bits)}
-.live{display:flex;align-items:center;gap:5px;font-size:12px;flex:none}
-.live .pulse{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
-.live.on .pulse{background:var(--hot);box-shadow:0 0 8px var(--hot);animation:pulse 1.5s infinite}
-.live.off .pulse{background:var(--mut)}
-.live span{color:var(--mut);white-space:nowrap}
-.live.on span{color:var(--tx);font-weight:600}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-
+.live{display:flex;align-items:center;gap:5px;flex:none;white-space:nowrap}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.live.on{color:var(--tx);font-weight:600}
+.live.on i{background:var(--hot);box-shadow:0 0 8px var(--hot);animation:pulse 1.5s infinite}
+@keyframes pulse{50%{opacity:.4}}
+.hype{border:1px solid var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.hype-top{display:flex;align-items:baseline;gap:8px}
+.hype-top b{font-size:22px;line-height:1}
+.hype-top span{color:var(--mut);font-variant-numeric:tabular-nums}
+.hype-top em{display:none;margin-left:auto;font-style:normal;background:var(--hot);color:#2a0c0c;font-weight:700;border-radius:5px;padding:2px 8px}
+.hype.hot{border-color:var(--hot);background:linear-gradient(135deg,rgba(255,107,107,.2),var(--panel));animation:glow 1.5s ease-in-out infinite}
+.hype.hot em{display:block}
+@keyframes glow{50%{box-shadow:0 0 10px rgba(255,107,107,.5)}}
+.track{position:relative;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(90deg,#15141f,#68d391 30%,#f6c453 55%,#ff8a5c 78%,#ff4d6d)}
+.track::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),rgba(0,0,0,.55) calc(25% - 1px) 25%)}
+#hcover{position:absolute;inset:0 0 0 auto;width:100%;background:#12141a;transition:width .15s linear}
+@media (prefers-reduced-motion:reduce){#hcover{transition:none}.live.on i,.hype.hot{animation:none}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
+.m{padding:7px 10px}
+.m b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.m span{color:var(--mut);font-size:12px}
+.box{padding:8px 10px}
+.box h3,.chart-box h3{margin:0 0 6px;font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline}
+.box h3 small,.chart-box h3 small{color:var(--mut);font-weight:400;font-size:12px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chart-box{padding:10px}
+ol,ul{margin:0;padding:0;list-style:none}
+li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0}
+li>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:4px;min-width:0;flex:1}
+li>span:last-child{color:var(--mut);font-variant-numeric:tabular-nums;flex:none;font-weight:600}
+.emote{width:auto;max-width:110px;flex:none}
+#feed{max-height:170px;overflow:auto}
+#feed li{justify-content:flex-start;gap:6px}
+#feed li>span:last-child{color:var(--tx);font-weight:400;flex:1;min-width:0;overflow-wrap:anywhere}
+#feed time{color:var(--mut);font-variant-numeric:tabular-nums;flex:none}
+.k{flex:none;border-radius:4px;padding:0 5px;font-size:11px;font-weight:600;color:#14161c}
+.empty{color:var(--mut)}
+.roles{display:flex;gap:12px;align-items:center}
+.roles canvas{flex:none;width:100px;height:100px}
+.legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.legend .row{display:flex;align-items:center;gap:6px;font-size:11px}
+.legend .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.legend .val{color:var(--mut);font-variant-numeric:tabular-nums;font-weight:600}
+.rating-chart{display:flex;flex-direction:column;align-items:center;gap:8px}
+.rating-chart canvas{width:120px;height:120px}
+#ratingLegend{text-align:center;font-size:12px;color:var(--mut)}
+#ratingLegend b{display:block;font-size:14px;margin-bottom:4px}
+details{color:var(--mut);font-size:12px}
+details label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
 details input{flex:none;width:64px}
+details input#exclude{flex:1;width:auto;min-width:120px}
 </style>
 </head>
 <body>
 <div class="bar">
   <input id="chan" placeholder="Имя канала или ссылка" autocomplete="off" spellcheck="false" aria-label="Имя канала">
-  <button id="go" class="main">Подключение</button>
+  <button id="go" class="main">Старт</button>
 </div>
 <div class="status">
   <span class="status-left"><i class="dot" id="dot"></i><span id="st">Введите канал и нажмите «Старт»</span></span>
-  <span class="live" id="live"><i class="pulse"></i><span id="liveText">—</span></span>
+  <span class="live off" id="live"><i></i><span id="liveText">—</span></span>
 </div>
 
-<div class="hype" id="hypeBox">
+<div class="panel hype" id="hypeBox">
   <div class="hype-top"><b id="hzone">тихо</b><span id="hpct">0%</span><em>Спайк</em></div>
-  <div class="track"><div class="cover" id="hcover"></div></div>
+  <div class="track"><div id="hcover"></div></div>
 </div>
 
 <div class="grid">
@@ -115,35 +97,28 @@ details input{flex:none;width:64px}
   <div class="m"><b id="tot">0</b><span>сообщений за стрим</span></div>
   <div class="m"><b id="usr">0</b><span>чаттеров за стрим</span></div>
   <div class="m"><b id="inter">0</b><span>взаимодействий</span></div>
-  <div class="m" style="grid-column:span 2"><b id="ratio">—</b><span>Чаттер/Зритель - Волвеченность%</span></div>
+  <div class="m" style="grid-column:span 2"><b id="ratio">—</b><span>Чаттер/Зритель — вовлечённость</span></div>
 </div>
 
 <div class="charts-grid">
   <div class="chart-box">
     <h3>Роли в чате</h3>
-    <div class="roles">
-      <canvas id="pie"></canvas>
-      <div class="legend" id="legend"></div>
-    </div>
+    <div class="roles"><canvas id="pie"></canvas><div class="legend" id="legend"></div></div>
   </div>
   <div class="chart-box">
     <h3>Оценка чата <small id="ratingScore">0.0 / 10</small></h3>
-    <div class="rating-chart">
-      <canvas id="ratingPie"></canvas>
-      <div class="rating-legend" id="ratingLegend">Нет данных для оценки</div>
-    </div>
+    <div class="rating-chart"><canvas id="ratingPie"></canvas><div id="ratingLegend"></div></div>
   </div>
 </div>
 
 <div class="cols">
   <div class="box"><h3>Топ чаттеров</h3><ol id="topU"></ol></div>
   <div class="box"><h3>Топ эмоутов</h3><ol id="topE"></ol></div>
-  <div class="box"><h3>Топ пар<small>кто → кому</small></h3><ol id="topP"></ol></div>
   <div class="box"><h3>Топ слов</h3><ol id="topW"></ol></div>
 </div>
 
 <div class="box">
-  <h3>События<small>сабы, биты, рейды, награды с текстом</small></h3>
+  <h3>События<small>сабы, биты, рейды, награды</small></h3>
   <ul id="feed"></ul>
 </div>
 
@@ -154,125 +129,60 @@ details input{flex:none;width:64px}
   <label>Очки за событие (саб, биты, рейд) <input type="number" id="w3" value="8" step="0.5" min="0"></label>
   <label>Затухание, секунд <input type="number" id="tau" value="15" step="1" min="1"></label>
   <label>Очков для 100% (минимум) <input type="number" id="floor" value="40" step="1" min="1"></label>
-  <label>Исключения (боты) <input type="text" id="exclude" placeholder="nightbot, moobot, streamelements, Fossabot" style="flex:1;width:auto"></label>
-  <label>Мин. сообщений за 10 сек для спайка <input type="number" id="spikeMin" value="3" step="1" min="2"></label>
-  <label>Чувствительность спайка (× стандартного отклонения) <input type="number" id="spikeSd" value="2" step="0.1" min="0.5"></label>
-  <label>Длительность индикации спайка, секунд <input type="number" id="spikeDur" value="15" step="1" min="1"></label>
-  <button id="resetSettings" type="button" style="margin-top:8px;width:100%;background:var(--line);color:var(--tx);border:1px solid var(--line)">Сбросить настройки</button>
+  <label>Исключения (боты) <input type="text" id="exclude" value="nightbot, moobot, streamelements, fossabot"></label>
+  <label>Мин. сообщений за 10 с для спайка <input type="number" id="spikeMin" value="3" step="1" min="2"></label>
+  <label>Чувствительность спайка (× σ) <input type="number" id="spikeSd" value="2" step="0.1" min="0.5"></label>
+  <label>Длительность индикации спайка, с <input type="number" id="spikeDur" value="15" step="1" min="1"></label>
+  <button id="resetSettings" type="button" style="margin-top:8px;width:100%">Сбросить настройки</button>
 </details>
 
 <script>
 const $ = id => document.getElementById(id);
-const RETENTION = 5 * 60 * 1000;
+const RETENTION = 300000;
+const SETTINGS = ['w1','w2','w3','tau','floor','exclude','spikeMin','spikeSd','spikeDur'];
 const KINDS = {
-  sub:   { label: 'саб',   color: 'var(--sub)',  hex: '#b794f6' },
-  bits:  { label: 'биты',  color: 'var(--bits)', hex: '#f6c453' },
-  raid:  { label: 'рейд',  color: 'var(--raid)', hex: '#63b3ed' },
-  reward:{ label: 'награда', color: 'var(--rew)', hex: '#68d391' },
-  hl:    { label: 'выдел.', color: 'var(--acc)', hex: '#4fd1c5' }
+  sub:{label:'саб',color:'#b794f6'}, bits:{label:'биты',color:'#f6c453'}, raid:{label:'рейд',color:'#63b3ed'},
+  reward:{label:'награда',color:'#68d391'}, hl:{label:'выдел.',color:'#4fd1c5'}
 };
-let ws, chan = '', retry = 0, stopped = true, S, autoSwitchTimer = null;
-let wasLive = false;
-let manualStop = false;
+const ZONES = [[25,'тишина','#8f95a8'],[50,'норма','#4fd1c5'],[75,'интерес','#f6c453'],[90,'хайп','#ff8a5c'],[101,'взрыв','#ff4d6d']];
+const STOP = new Set(('это так как что для при про или его она они оно все вот уже еще ещё нет там тут был была были будет если когда чтобы тоже очень можно просто только ну да не на по из за от до но же бы ли то ты мы вы он ее её их мне меня тебя тебе нас вас ' +
+  'the and for are but not you your with this that have has had was were will just its it is in on of to a an be at by he she they them his her our out get got can like what when how all too very').split(' '));
 
-function store(k, v) { try { v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) {} }
-function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+let S, ws = null, chan = '', retry = 0, timer = null, manual = false, live = null, viewers = 0, excludeSet = new Set(), switchT;
+
+const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const load = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const w = id => Math.max(0, parseFloat($(id).value) || 0);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtT = ts => new Date(ts).toLocaleTimeString('ru-RU');
+const setStatus = (text, cls = '') => { $('st').textContent = text; $('dot').className = 'dot ' + cls; };
+// Обновляет DOM только при изменении (нет мерцания картинок и лишних перерисовок)
+const setHTML = (el, html) => { if (el._h !== html) { el._h = html; el.innerHTML = html; } };
 
 function reset() {
-  S = { start: Date.now(), msgs: [], total: 0, seen: new Set(), users: new Map(),
-        emotes: new Map(), words: new Map(), hype: 0, hypeT: Date.now(), ref: 0, refT: Date.now(), 
-        lastSeen: new Map(), evs: [], inter: 0, interactions: [], pairs: new Map(), 
-        samples: [], spikes: [], peak: 0, spikeUntil: 0, lastSample: Date.now()};
+  const t = Date.now();
+  S = { msgs: [], total: 0, seen: new Set(), users: new Map(), emotes: new Map(), words: new Map(),
+        hype: 0, hypeT: t, ref: 0, refT: t, lastSeen: new Map(), evs: [], inter: 0, ints: [],
+        samples: [], spikeUntil: 0, lastSample: t };
 }
 
-function setStatus(text, cls) { $('st').textContent = text; $('dot').className = 'dot ' + (cls || ''); }
-
+/* ---------- IRC ---------- */
 function parse(line) {
-  let tags = {}, rest = line, prefix = '';
+  const tags = {};
+  let rest = line, prefix = '', text = '';
   if (rest[0] === '@') {
     const i = rest.indexOf(' ');
     rest.slice(1, i).split(';').forEach(t => { const j = t.indexOf('='); tags[t.slice(0, j)] = t.slice(j + 1); });
     rest = rest.slice(i + 1);
   }
   if (rest[0] === ':') { const i = rest.indexOf(' '); prefix = rest.slice(1, i); rest = rest.slice(i + 1); }
-  let text = '';
   const ci = rest.indexOf(' :');
   if (ci > -1) { text = rest.slice(ci + 2); rest = rest.slice(0, ci); }
-  const p = rest.split(' ');
-  return { tags, prefix, cmd: p[0], params: p.slice(1), text };
-}
-let liveInterval = null;
-
-let viewerCount = 0;
-
-async function checkViewerCount() {
-  if (!chan) return;
-  try {
-    const resp = await fetch(`https://decapi.me/twitch/viewercount/${chan}`);
-    const text = (await resp.text()).trim();
-    viewerCount = parseInt(text) || 0;
-  } catch (e) {
-    viewerCount = 0;
-  }
-}
-
-async function checkLive() {
-  if (!chan) return;
-  try {
-    const resp = await fetch(`https://decapi.me/twitch/uptime/${chan}`);
-    const text = (await resp.text()).trim();
-    const isLive = !text.toLowerCase().includes('offline');
-    
-    $('live').className = 'live ' + (isLive ? 'on' : 'off');
-    
-    if (isLive) {
-      const formatted = text
-        .replace(/,?\s*\d+\s*seconds?/gi, '')
-        .replace(/ hours?/g, 'ч')
-        .replace(/ minutes?/g, 'мин')
-        .replace(/, /g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      $('liveText').textContent = 'В эфире: ' + formatted;
-
-      // АВТО-СТАРТ: если стрим начался, мы не слушаем чат, и это не было ручной остановкой
-      if (!wasLive && stopped && !manualStop) {
-        wasLive = true;
-        start();
-      }
-    } else {
-      $('liveText').textContent = 'Стрим оффлайн';
-
-      // АВТО-СТОП: если стрим закончился, а мы всё ещё слушаем -> останавливаем и сбрасываем
-      if (wasLive && !stopped) {
-        wasLive = false;
-        stop(true); // true = тихий режим, сразу сбрасывает статистику для следующего стрима
-      }
-    }
-  } catch (e) {
-    $('live').className = 'live off';
-    $('liveText').textContent = 'Ошибка проверки';
-  }
-}
-
-function startLiveCheck() {
-  stopLiveCheck();
-  checkLive(); // Сразу проверяем
-  checkViewerCount();
-  liveInterval = setInterval(() => {
-    checkLive();
-    checkViewerCount();
-  }, 30000); // Каждые 30 сек
-}
-function stopLiveCheck() {
-  if (liveInterval) {
-    clearInterval(liveInterval);
-    liveInterval = null;
-  }
+  return { tags, prefix, cmd: rest.split(' ')[0], text };
 }
 
 function connect() {
-  if (stopped) return;
+  if (ws || !chan) return;
   setStatus('Подключение…', 'warn');
   const sock = ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
   sock.onopen = () => {
@@ -282,540 +192,282 @@ function connect() {
   };
   sock.onmessage = e => e.data.split('\r\n').forEach(l => l && onLine(sock, l));
   sock.onclose = () => {
-    if (stopped || sock !== ws) return;
+    if (sock !== ws) return;
+    ws = null;
     setStatus('Связь потеряна, переподключаюсь…', 'warn');
-    setTimeout(connect, Math.min(30000, 1000 * 2 ** retry++));
+    setTimeout(() => { if (timer && live !== false) connect(); }, Math.min(30000, 1000 * 2 ** retry++));
   };
+}
+
+function disconnect() {
+  const s = ws; ws = null;
+  if (s) { s.onclose = null; try { s.close(); } catch {} }
 }
 
 function onLine(sock, l) {
   const m = parse(l);
   if (m.cmd === 'PING') return sock.send('PONG :tmi.twitch.tv');
   if (m.cmd === 'RECONNECT') return sock.close();
-  if (m.cmd === 'JOIN' || m.cmd === '366') { retry = 0; return setStatus('Слушаю чат #' + chan, 'ok'); }
-  if (m.cmd === 'PRIVMSG') onMsg(m);
+  if (m.cmd === 'JOIN' || m.cmd === '366') { retry = 0; setStatus('Слушаю чат #' + chan, 'ok'); }
+  else if (m.cmd === 'PRIVMSG') onMsg(m);
   else if (m.cmd === 'USERNOTICE') onNotice(m);
 }
 
-const STOP = new Set(('это так как что для при про или его она они оно все вот уже еще ещё нет там тут был была были будет если когда чтобы тоже очень можно просто только ну да не на по из за от до но же бы ли то ты мы вы он ее её их мне меня тебя тебе нас вас ' +
-  'the and for are but not you your with this that have has had was were will just its it is in on of to a an be at by he she they them his her our out get got can like what when how all too very').split(' '));
-
-function countWords(text) {
-  const clean = text.toLowerCase().replace(/https?:\/\/\S+/g, ' ').replace(/@\w+/g, ' ');
-  (clean.match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) || []).forEach(w => {
-    if (w.length < 3 || STOP.has(w) || /^\d+$/.test(w)) return;
-    S.words.set(w, (S.words.get(w) || 0) + 1);
-  });
+/* ---------- Статус эфира ---------- */
+async function poll() {
+  const c = chan;
+  if (!c) return;
+  let uptime = '';
+  try {
+    const get = p => fetch(`https://decapi.me/twitch/${p}/${c}`).then(r => r.text());
+    const [u, v] = await Promise.all([get('uptime'), get('viewercount')]);
+    if (c !== chan || !timer) return;
+    uptime = u.trim();
+    live = !/offline/i.test(uptime);
+    viewers = live ? parseInt(v) || 0 : 0;
+  } catch {
+    if (c !== chan || !timer) return;
+    live = null;
+  }
+  $('live').className = 'live ' + (live ? 'on' : 'off');
+  $('liveText').textContent = live === null ? 'Ошибка проверки'
+    : live ? 'В эфире: ' + uptime.replace(/,?\s*\d+\s*seconds?/gi, '').replace(/ hours?/g, 'ч').replace(/ minutes?/g, 'мин').replace(/, /g, ' ').replace(/\s+/g, ' ').trim()
+    : 'Стрим оффлайн';
+  if (live !== false) connect();
+  else if (ws) { disconnect(); reset(); setStatus('Стрим закончился, жду следующего', 'warn'); }
+  else setStatus('Жду начала стрима #' + chan, 'warn');
 }
 
+/* ---------- Подсчёт ---------- */
 function decayHype(now) {
-  const dt = Math.max(0, (now - S.hypeT) / 1000);
+  S.hype *= Math.exp(-Math.max(0, (now - S.hypeT) / 1000) / Math.max(1, w('tau')));
   S.hypeT = now;
-  S.hype *= Math.exp(-dt / Math.max(1, w('tau')));
 }
 function bump(x) { decayHype(Date.now()); S.hype += x; }
-
 function addEv(kind, text) {
   bump(w('w3'));
   S.evs.push({ t: Date.now(), kind, text });
-  if (S.evs.length > 400) S.evs.shift();
+  if (S.evs.length > 100) S.evs.shift();
+}
+const isExcluded = n => excludeSet.has(n.toLowerCase());
+const emoteUrl = id => `https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/1.0`;
+
+function countWords(text) {
+  const clean = text.toLowerCase().replace(/https?:\/\/\S+/g, ' ').replace(/@\w+/g, ' ');
+  for (const x of clean.match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) || []) {
+    if (x.length < 3 || STOP.has(x) || /^\d+$/.test(x)) continue;
+    S.words.set(x, (S.words.get(x) || 0) + 1);
+  }
 }
 
-// URL для картинки эмоута (тёмная тема, размер 1.0 = 28x28)
-function emoteUrl(id) {
-  return 'https://static-cdn.jtvnw.net/emoticons/v2/' + id + '/default/dark/1.0';
-}
-
-let excludeSet = new Set();
-
-function parseExcludeList(text) {
-  return text.toLowerCase()
-    .split(/[,;\s]+/)
-    .map(s => s.trim())
-    .filter(s => s.length > 0);
-}
-
-function updateExcludeList() {
-  const text = $('exclude').value || '';
-  excludeSet = new Set(parseExcludeList(text));
-  store('exclude', text);
-}
-
-function isExcluded(name) {
-  return excludeSet.has(name.toLowerCase());
-}
+const ROLE_PRIO = { viewer: 0, sub: 1, vip: 2, mod: 3 };
 
 function onMsg(m) {
-  const t = Date.now(), name = m.tags['display-name'] || m.prefix.split('!')[0], k = name.toLowerCase();
-  
-  // Пропускаем исключённых пользователей (ботов)
+  const t = Date.now(), g = m.tags;
+  const name = g['display-name'] || m.prefix.split('!')[0], k = name.toLowerCase();
   if (isExcluded(k)) return;
-  
+
   S.msgs.push({ t, u: k });
   S.total++;
   S.seen.add(k);
-  const prevT = S.lastSeen.get(k);
-  bump(w('w1') + (prevT === undefined || t - prevT > 30000 ? w('w2') : 0));
+  const prev = S.lastSeen.get(k);
+  bump(w('w1') + (prev === undefined || t - prev > 30000 ? w('w2') : 0));
   S.lastSeen.set(k, t);
-const u = S.users.get(k) || { name, n: 0, role: 'viewer' };
-u.n++; u.name = name;
-// Приоритет ролей: мод > VIP > саб > обычный
-const prio = { viewer: 0, sub: 1, vip: 2, mod: 3 };
-const newRole = m.tags.mod === '1' ? 'mod' 
-              : m.tags.vip === '1' ? 'vip' 
-              : m.tags.subscriber === '1' ? 'sub' 
-              : 'viewer';
-if (prio[newRole] > prio[u.role]) u.role = newRole;
-S.users.set(k, u);
+
+  const u = S.users.get(k) || { name, n: 0, role: 'viewer' };
+  u.n++; u.name = name;
+  const role = g.mod === '1' ? 'mod' : g.vip === '1' ? 'vip' : g.subscriber === '1' ? 'sub' : 'viewer';
+  if (ROLE_PRIO[role] > ROLE_PRIO[u.role]) u.role = role;
+  S.users.set(k, u);
 
   let text = m.text;
   if (text.startsWith('\x01ACTION ')) text = text.slice(8).replace(/\x01$/, '');
-  // Взаимодействия между зрителями: ответ (Reply) и @упоминания
+
+  // Взаимодействия: reply и @упоминания
   const targets = new Set();
-  const rp = m.tags['reply-parent-user-login'];
-  if (rp) targets.add(rp.toLowerCase());
+  if (g['reply-parent-user-login']) targets.add(g['reply-parent-user-login'].toLowerCase());
   (text.match(/@([A-Za-z0-9_]{3,25})/g) || []).forEach(x => targets.add(x.slice(1).toLowerCase()));
   targets.forEach(to => {
     if (to === k || to === chan || isExcluded(to)) return;
     S.inter++;
-    S.interactions.push({ t: Date.now(), from: k, to });
-    const key = name + ' → ' + to;
-    S.pairs.set(key, (S.pairs.get(key) || 0) + 1);
+    S.ints.push({ t, from: k, to });
   });
+
+  // Эмоуты (ключ — ID) и маскировка их в тексте для подсчёта слов
   let masked = text;
-  if (m.tags.emotes) {
-    m.tags.emotes.split('/').forEach(g => {
-      const colon = g.indexOf(':');
-      const id = g.slice(0, colon);
-      const ranges = g.slice(colon + 1);
-      (ranges || '').split(',').forEach(r => {
-        const [a, b] = r.split('-').map(Number);
-        const e = text.slice(a, b + 1);
-        if (e) {
-          // Ключуем по ID эмоута, чтобы одинаковые тексты разных эмоутов не сливались
-          const cur = S.emotes.get(id);
-          if (cur) cur.n++;
-          else S.emotes.set(id, { id, name: e, n: 1 });
-          masked = masked.slice(0, a) + ' '.repeat(b - a + 1) + masked.slice(b + 1);
-        }
-      });
-    });
+  if (g.emotes) {
+    for (const grp of g.emotes.split('/')) {
+      const c = grp.indexOf(':'), id = grp.slice(0, c);
+      for (const r of grp.slice(c + 1).split(',')) {
+        const [a, b] = r.split('-').map(Number), e = text.slice(a, b + 1);
+        if (!e) continue;
+        const cur = S.emotes.get(id);
+        cur ? cur.n++ : S.emotes.set(id, { id, name: e, n: 1 });
+        masked = masked.slice(0, a) + ' '.repeat(b - a + 1) + masked.slice(b + 1);
+      }
+    }
   }
   if (!text.startsWith('!')) countWords(masked);
-  if (m.tags.bits) addEv('bits', name + ': ' + m.tags.bits + ' бит');
-  if (m.tags['custom-reward-id']) addEv('reward', name + ': награда — ' + (text.slice(0, 50) || '…'));
-  if (m.tags['msg-id'] === 'highlighted-message') addEv('hl', name + ': выделенное сообщение');
+  if (g.bits) addEv('bits', `${name}: ${g.bits} бит`);
+  if (g['custom-reward-id']) addEv('reward', `${name}: награда — ${text.slice(0, 50) || '…'}`);
+  if (g['msg-id'] === 'highlighted-message') addEv('hl', `${name}: выделенное сообщение`);
 }
 
 function onNotice(m) {
   const g = m.tags, id = g['msg-id'], name = g['display-name'] || g.login || 'аноним';
-  
-  // Пропускаем события от исключённых пользователей
   if (isExcluded(name)) return;
-  if (id === 'sub' || id === 'resub') addEv('sub', name + (id === 'sub' ? ' подписался' : ' продлил, ' + (g['msg-param-cumulative-months'] || '?') + ' мес.'));
+  if (id === 'sub') addEv('sub', name + ' подписался');
+  else if (id === 'resub') addEv('sub', `${name} продлил, ${g['msg-param-cumulative-months'] || '?'} мес.`);
   else if (id === 'subgift' || id === 'anonsubgift') addEv('sub', name + ' подарил подписку');
-  else if (id === 'submysterygift') addEv('sub', name + ': ' + (g['msg-param-mass-gift-count'] || '?') + ' подарочных подписок');
-  else if (id === 'raid') addEv('raid', name + ' зарейдил, зрителей: ' + (g['msg-param-viewerCount'] || '?'));
+  else if (id === 'submysterygift') addEv('sub', `${name}: ${g['msg-param-mass-gift-count'] || '?'} подарочных подписок`);
+  else if (id === 'raid') addEv('raid', `${name} зарейдил, зрителей: ${g['msg-param-viewerCount'] || '?'}`);
 }
 
-function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
-const fmtT = ts => new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-const w = id => Math.max(0, parseFloat($(id).value) || 0);
-
-function drawRoles(rMod, rVip, rSub, rVwr) {
-  const c = $('pie'), dpr = window.devicePixelRatio || 1;
-  const size = 120;
-  if (c.width !== size * dpr || c.height !== size * dpr) {
-    c.width = size * dpr; c.height = size * dpr;
-  }
-  const x = c.getContext('2d');
+/* ---------- Графики ---------- */
+// Универсальный «бублик»; возвращает контекст для подписи в центре
+function donut(canvas, size, parts, hole) {
+  const dpr = devicePixelRatio || 1;
+  if (canvas.width !== size * dpr) canvas.width = canvas.height = size * dpr;
+  const x = canvas.getContext('2d'), c = size / 2, r = c - 4;
   x.setTransform(dpr, 0, 0, dpr, 0, 0);
   x.clearRect(0, 0, size, size);
-
-  const cx = size / 2, cy = size / 2, r = size / 2 - 4;
-  const data = [
-    { label: 'Модераторы', value: rMod, color: '#00AD03' },
-    { label: 'VIP',        value: rVip, color: '#E005B9' },
-    { label: 'Sub', value: rSub, color: '#9147FF' },
-    { label: 'Фоллов',    value: rVwr, color: '#F1F1F1' }
-  ];
-  const total = data.reduce((a, b) => a + b.value, 0);
-
-  // Рисуем секторы
+  const total = parts.reduce((a, p) => a + p[0], 0);
   if (total > 0) {
-    let start = -Math.PI / 2;
-    data.forEach(d => {
-      if (d.value === 0) return;
-      const angle = (d.value / total) * Math.PI * 2;
-      x.beginPath();
-      x.moveTo(cx, cy);
-      x.arc(cx, cy, r, start, start + angle);
-      x.closePath();
-      x.fillStyle = d.color;
-      x.fill();
-      start += angle;
-    });
-    // Дырка в центре (donut) — для современного вида
-    x.beginPath();
-    x.arc(cx, cy, r * 0.55, 0, Math.PI * 2);
-    x.fillStyle = '#1e212a';
-    x.fill();
-    // Число в центре
-    x.fillStyle = '#e8eaf0';
-    x.font = '600 18px system-ui';
-    x.textAlign = 'center';
-    x.textBaseline = 'middle';
-    x.fillText(total, cx, cy);
-  } else {
-    // Пустое состояние
-    x.beginPath();
-    x.arc(cx, cy, r, 0, Math.PI * 2);
-    x.strokeStyle = '#2e3240';
-    x.lineWidth = 2;
-    x.stroke();
-  }
-
-  // Легенда справа
-  const legend = $('legend');
-  if (total === 0) {
-    legend.innerHTML = '<div class="empty">Пока нет данных</div>';
-    return;
-  }
-  legend.innerHTML = data
-    .filter(d => d.value > 0)
-    .map(d => {
-      const pct = Math.round(d.value / total * 100);
-      return `<div class="row">
-        <span class="dot" style="background:${d.color}"></span>
-        <span class="lbl">${d.label}</span>
-        <span class="val">${d.value} · ${pct}%</span>
-      </div>`;
-    }).join('');
-}
-function calculateAndDrawRating(u5, viewerCount, rMod, rSub, rVwr, totalActive, socialPct) {
-  let score = 0;
-
-  if (u5 === 0 || viewerCount === 0) {
-    drawRatingGauge(0, 0);
-    return;
-  }
-
-  // 1. Модераторы (макс. 2 балла). Норма: ≤ 30%
-  const modRatio = totalActive > 0 ? rMod / totalActive : 0;
-  if (modRatio <= 0.30) {
-    score += 2;
-  } else {
-    score += 2 * (0.30 / modRatio);
-  }
-
-  // 2. Саб vs Зрители (макс. 3 балла). Норма: сабы ≤ 50%
-  const baseChat = rSub + rVwr;
-  if (baseChat > 0) {
-    const subRatio = rSub / baseChat;
-    if (subRatio <= 0.50) {
-      score += 3;
-    } else {
-      score += 3 * (0.50 / subRatio);
+    let a0 = -Math.PI / 2;
+    for (const [v, color] of parts) {
+      if (!v) continue;
+      const a1 = a0 + v / total * Math.PI * 2;
+      x.beginPath(); x.moveTo(c, c); x.arc(c, c, r, a0, a1); x.fillStyle = color; x.fill();
+      a0 = a1;
     }
+    x.globalCompositeOperation = 'destination-out';
+    x.beginPath(); x.arc(c, c, r * hole, 0, Math.PI * 2); x.fill();
+    x.globalCompositeOperation = 'source-over';
   } else {
-    score += 3;
+    x.beginPath(); x.arc(c, c, r, 0, Math.PI * 2); x.strokeStyle = '#2e3240'; x.lineWidth = 8; x.stroke();
   }
-
-  // 3. Вовлеченность (макс. 5 баллов)
-  const actualEng = (u5 / viewerCount) * 100;
-  let idealEng = 55;
-  if (viewerCount <= 30) idealEng = 55;
-  else if (viewerCount <= 100) idealEng = 55 - ((viewerCount - 30) / 70) * 15;
-  else if (viewerCount <= 1000) idealEng = 40 - ((viewerCount - 100) / 900) * 30;
-  else if (viewerCount <= 10000) idealEng = 10 - ((viewerCount - 1000) / 9000) * 5;
-  else idealEng = 5;
-
-  if (actualEng >= idealEng) {
-    score += 5;
-  } else {
-    score += 5 * (actualEng / idealEng);
-  }
-
-  // 4. Штраф за социальность > 20%
-  // За каждые 10% превышения порога - 1 балл, максимум штраф 3 балла
-  let penalty = 0;
-  if (socialPct > 20) {
-    penalty = Math.min(3, (socialPct - 20) / 10);
-  }
-  score = Math.max(0, score - penalty);
-
-  const finalScore = Math.min(10, score).toFixed(1);
-  $('ratingScore').textContent = `${finalScore} / 10`;
-  
-  drawRatingGauge(finalScore, socialPct);
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  return x;
 }
 
-function drawRatingGauge(score, socialPct) {
-  const c = $('ratingPie'), dpr = window.devicePixelRatio || 1;
-  const size = 120;
-  if (c.width !== size * dpr || c.height !== size * dpr) {
-    c.width = size * dpr; c.height = size * dpr;
-  }
-  const x = c.getContext('2d');
-  x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  x.clearRect(0, 0, size, size);
-
-  const cx = size / 2, cy = size / 2, r = size / 2 - 4;
-
-  if (score === 0) {
-    x.beginPath();
-    x.arc(cx, cy, r, 0, Math.PI * 2);
-    x.strokeStyle = '#2e3240';
-    x.lineWidth = 8;
-    x.stroke();
-    $('ratingLegend').innerHTML = '<b style="color:#8f95a8">Нет данных</b>';
-    return;
-  }
-
-  const pct = score / 10;
-  let color = '#ff4d6d';
-  let statusText = 'Низкая активность';
-  
-  if (score >= 7) {
-    color = '#68d391';
-    statusText = 'Отличный чат';
-  } else if (score >= 4) {
-    color = '#f6c453';
-    statusText = 'Нормальный чат';
-  }
-
-  x.beginPath();
-  x.arc(cx, cy, r, 0, Math.PI * 2);
-  x.fillStyle = '#2e3240';
-  x.fill();
-
-  x.beginPath();
-  x.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * pct));
-  x.lineTo(cx, cy);
-  x.fillStyle = color;
-  x.fill();
-
-  x.beginPath();
-  x.arc(cx, cy, r * 0.65, 0, Math.PI * 2);
-  x.fillStyle = '#18181B';
-  x.fill();
-
-  x.fillStyle = color;
-  x.font = 'bold 26px system-ui';
-  x.textAlign = 'center';
-  x.textBaseline = 'middle';
-  x.fillText(score, cx, cy - 6);
-  x.fillStyle = '#8f95a8';
-  x.font = '12px system-ui';
-  x.fillText('/ 10', cx, cy + 14);
-
-  // Легенда: статус + социальность
-  const socialColor = socialPct > 20 ? '#ff6b6b' : '#8f95a8';
-  const socialWarn = socialPct > 20 ? ' ⚠️' : '';
-  $('ratingLegend').innerHTML = `
-    <b style="color:${color}">${statusText}</b>
-    <div style="margin-top:4px;font-size:11px">
-      Социальность: <span style="color:${socialColor}">${socialPct.toFixed(1)}%${socialWarn}</span>
-    </div>
-  `;
+function drawRoles(r) {
+  const data = [['Модераторы', r.mod, '#00AD03'], ['VIP', r.vip, '#E005B9'], ['Саб', r.sub, '#9147FF'], ['Зрители', r.vwr, '#F1F1F1']];
+  const total = r.mod + r.vip + r.sub + r.vwr;
+  const x = donut($('pie'), 100, data.map(d => [d[1], d[2]]), .55);
+  if (total) { x.fillStyle = '#F1F1F1'; x.font = '600 16px system-ui'; x.fillText(total, 50, 50); }
+  setHTML($('legend'), total ? data.filter(d => d[1]).map(d =>
+    `<div class="row"><i class="dot" style="background:${d[2]}"></i><span class="lbl">${d[0]}</span><span class="val">${d[1]} · ${Math.round(d[1] / total * 100)}%</span></div>`
+  ).join('') : '<div class="empty">Пока нет данных</div>');
 }
+
+const lerp = (v, a, b, ya, yb) => ya + (v - a) / (b - a) * (yb - ya);
+
+function rate(u5, r, social) {
+  if (!u5 || !viewers) return 0;
+  const total = r.mod + r.vip + r.sub + r.vwr;
+  let score = 0;
+  // 1. Модераторы (до 2 баллов), норма ≤ 30%
+  const mod = total ? r.mod / total : 0;
+  score += mod <= .3 ? 2 : 2 * .3 / mod;
+  // 2. Сабы среди обычного чата (до 3 баллов), норма ≤ 50%
+  const base = r.sub + r.vwr, sub = base ? r.sub / base : 0;
+  score += sub <= .5 ? 3 : 3 * .5 / sub;
+  // 3. Вовлечённость (до 5 баллов)
+  const eng = u5 / viewers * 100;
+  const ideal = viewers <= 30 ? 55 : viewers <= 100 ? lerp(viewers, 30, 100, 55, 40)
+    : viewers <= 1000 ? lerp(viewers, 100, 1000, 40, 10) : viewers <= 10000 ? lerp(viewers, 1000, 10000, 10, 5) : 5;
+  score += eng >= ideal ? 5 : 5 * eng / ideal;
+  // 4. Штраф за социальность > 20% (макс. 3)
+  if (social > 20) score -= Math.min(3, (social - 20) / 10);
+  return Math.min(10, Math.max(0, score));
+}
+
+function drawRating(score, social) {
+  const s = score.toFixed(1);
+  $('ratingScore').textContent = s + ' / 10';
+  if (!score) {
+    donut($('ratingPie'), 120, [], .65);
+    return setHTML($('ratingLegend'), '<b>Нет данных</b>');
+  }
+  const [color, status] = score >= 7 ? ['#68d391', 'Отличный чат'] : score >= 4 ? ['#f6c453', 'Нормальный чат'] : ['#ff4d6d', 'Низкая активность'];
+  const x = donut($('ratingPie'), 120, [[score, color], [10 - score, '#2e3240']], .65);
+  x.fillStyle = color; x.font = 'bold 26px system-ui'; x.fillText(s, 60, 54);
+  x.fillStyle = '#8f95a8'; x.font = '12px system-ui'; x.fillText('/ 10', 60, 74);
+  const warn = social > 20;
+  setHTML($('ratingLegend'), `<b style="color:${color}">${status}</b><div style="font-size:11px">Социальность: <span style="color:${warn ? '#ff6b6b' : 'inherit'}">${social.toFixed(1)}%${warn ? ' ⚠️' : ''}</span></div>`);
+}
+
+/* ---------- Цикл обновления ---------- */
+const fs = i => (20 - i * .9).toFixed(1) + 'px';
+const top10 = (map, f) => [...map.values()].sort((a, b) => f(b) - f(a)).slice(0, 10);
+const list = (items, empty) => items.length ? items.map((h, i) => `<li style="font-size:${fs(i)}">${h}</li>`).join('') : `<li class="empty">${empty}</li>`;
 
 function tick() {
   const now = Date.now();
-  
-  const cut = S.msgs.findIndex(x => x.t >= now - RETENTION);
-  if (cut === -1) S.msgs.length = 0; else if (cut > 0) S.msgs.splice(0, cut);
+  let cut = 0;
+  while (cut < S.msgs.length && S.msgs[cut].t < now - RETENTION) cut++;
+  if (cut) S.msgs.splice(0, cut);
+  cut = 0;
+  while (cut < S.ints.length && S.ints[cut].t < now - RETENTION) cut++;
+  if (cut) S.ints.splice(0, cut);
 
-  const idx60 = S.msgs.findIndex(x => x.t >= now - 60000);
-  const m1 = idx60 === -1 ? 0 : S.msgs.length - idx60;
-  
-  const idx10 = S.msgs.findIndex(x => x.t >= now - 10000);
-  const r10 = idx10 === -1 ? 0 : S.msgs.length - idx10;
-
-  const idx300 = S.msgs.findIndex(x => x.t >= now - 300000);
-  const u5 = idx300 === -1 ? 0 : new Set(S.msgs.slice(idx300).map(x => x.u)).size;
-
-  // Социальность: уникальные участники взаимодействий за 5 минут
-  const idxInt = S.interactions.findIndex(x => x.t >= now - 300000);
-  if (idxInt > 0) S.interactions.splice(0, idxInt);
-  const recentInt = idxInt === -1 ? [] : S.interactions;
-  const interactors = new Set();
-  recentInt.forEach(i => { interactors.add(i.from); interactors.add(i.to); });
-  const socialCount = interactors.size;
-  const socialPct = u5 > 0 ? (socialCount / u5) * 100 : 0;
-  
-  S.peak = Math.max(S.peak, m1);
-
-if (now - S.lastSample >= 5000) {
-  S.lastSample = now;
-  const prev = S.samples.slice(-360);
-  if (prev.length >= 12) {
-    const mean = prev.reduce((a, b) => a + b, 0) / prev.length;
-    const sd = Math.sqrt(prev.reduce((a, b) => a + (b - mean) ** 2, 0) / prev.length);
-    const spikeMin = w('spikeMin');
-    const spikeSd = w('spikeSd');
-    const spikeDur = w('spikeDur') * 1000;
-    if (r10 >= spikeMin && m1 > mean + spikeSd * sd) { 
-      S.spikes.push(now); 
-      S.spikeUntil = now + spikeDur; 
-    }
+  let m1 = 0, r10 = 0;
+  const chatters = new Set();
+  for (const x of S.msgs) {
+    chatters.add(x.u);
+    if (x.t >= now - 60000) m1++;
+    if (x.t >= now - 10000) r10++;
   }
-  S.samples.push(m1);
-  if (S.samples.length > 720) S.samples.shift();
-  S.spikes = S.spikes.filter(t => t >= now - RETENTION);
-}
+  const u5 = chatters.size;
+  const social = new Set();
+  S.ints.forEach(i => { social.add(i.from); social.add(i.to); });
+  const socialPct = u5 ? social.size / u5 * 100 : 0;
+
+  // Детектор спайков: раз в 5 с сравниваем с историей
+  if (now - S.lastSample >= 5000) {
+    S.lastSample = now;
+    const prev = S.samples.slice(-360);
+    if (prev.length >= 12) {
+      const mean = prev.reduce((a, b) => a + b, 0) / prev.length;
+      const sd = Math.sqrt(prev.reduce((a, b) => a + (b - mean) ** 2, 0) / prev.length);
+      if (r10 >= w('spikeMin') && m1 > mean + w('spikeSd') * sd) S.spikeUntil = now + w('spikeDur') * 1000;
+    }
+    S.samples.push(m1);
+    if (S.samples.length > 720) S.samples.shift();
+  }
 
   $('m1').textContent = m1;
   $('u5').textContent = u5;
   $('tot').textContent = S.total;
   $('usr').textContent = S.seen.size;
   $('inter').textContent = S.inter;
-// Соотношение чаттеров к зрителям
-if (viewerCount > 0) {
-  const activeChatters = u5; // Чаттеры за последние 5 минут
-  const pct = Math.round((activeChatters / viewerCount) * 100);
-  $('ratio').innerHTML = `${activeChatters}/${viewerCount} <span style="color:var(--mut);font-size:14px">· ${pct}%</span>`;
-} else {
-  $('ratio').textContent = '—';
-}
-// Подсчёт зрителей по ролям (каждый пользователь в одной категории)
-let rMod = 0, rVip = 0, rSub = 0, rVwr = 0;
-for (const u of S.users.values()) {
-  if (u.role === 'mod') rMod++;
-  else if (u.role === 'vip') rVip++;
-  else if (u.role === 'sub') rSub++;
-  else rVwr++;
-}
-const totalActive = rMod + rVip + rSub + rVwr;
-drawRoles(rMod, rVip, rSub, rVwr);
-calculateAndDrawRating(u5, viewerCount, rMod, rSub, rVwr, totalActive, socialPct);
+  setHTML($('ratio'), viewers ? `${u5}/${viewers} <span style="color:var(--mut);font-size:14px">· ${Math.round(u5 / viewers * 100)}%</span>` : '—');
 
-  const top = (map, f) => [...map.entries()].sort((a, b) => f(b[1]) - f(a[1])).slice(0, 10);
+  const r = { mod: 0, vip: 0, sub: 0, vwr: 0 };
+  for (const u of S.users.values()) r[u.role === 'viewer' ? 'vwr' : u.role]++;
+  drawRoles(r);
+  drawRating(rate(u5, r, socialPct), socialPct);
 
-  // Функция для вычисления размера шрифта по позиции (от 20px до 12px)
-  const fontSize = (i) => (20 - i * 0.9).toFixed(1) + 'px';
-
-  $('topU').innerHTML = top(S.users, v => v.n).map(([, v], i) => 
-    `<li style="font-size:${fontSize(i)}"><span>${esc(v.name)}</span><span>${v.n}</span></li>`
-  ).join('') || '<li class="empty">Пока пусто</li>';
-
-  // Топ эмоутов — с картинками
-  $('topE').innerHTML = top(S.emotes, v => v.n).map(([, v], i) => {
-    const url = emoteUrl(v.id);
-    const title = esc(v.name) + ' (×' + v.n + ')';
-    const emoteSize = Math.max(14, 22 - i * 0.8); // Картинки тоже уменьшаются
-    return `<li style="font-size:${fontSize(i)}"><span title="${title}"><img class="emote" src="${url}" alt="${esc(v.name)}" style="height:${emoteSize}px" onerror="this.replaceWith(document.createTextNode('${esc(v.name).replace(/'/g, "\\'")}'))"><span style="color:var(--mut);font-size:0.85em">${esc(v.name)}</span></span><span>${v.n}</span></li>`;
-  }).join('') || '<li class="empty">Эмоутов пока нет</li>';
-
-  $('topP').innerHTML = top(S.pairs, v => v).map(([k, v], i) =>
-    `<li style="font-size:${fontSize(i)}"><span>${esc(k)}</span><span>${v}</span></li>`
-  ).join('') || '<li class="empty">Пока пусто</li>';
-  
-  $('topW').innerHTML = top(S.words, v => v).map(([k, v], i) => 
-    `<li style="font-size:${fontSize(i)}"><span>${esc(k)}</span><span>${v}</span></li>`
-  ).join('') || '<li class="empty">Слов пока нет</li>';
+  setHTML($('topU'), list(top10(S.users, v => v.n).map(v => `<span>${esc(v.name)}</span><span>${v.n}</span>`), 'Пока пусто'));
+  setHTML($('topE'), list(top10(S.emotes, v => v.n).map((v, i) =>
+    `<span title="${esc(v.name)} (×${v.n})"><img class="emote" src="${emoteUrl(v.id)}" alt="${esc(v.name)}" style="height:${Math.max(14, 22 - i * .8)}px"><span style="color:var(--mut);font-size:.85em">${esc(v.name)}</span></span><span>${v.n}</span>`), 'Эмоутов пока нет'));
+  setHTML($('topW'), list([...S.words].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `<span>${esc(k)}</span><span>${v}</span>`), 'Слов пока нет'));
+  setHTML($('feed'), S.evs.length ? S.evs.slice(-30).reverse().map(e => {
+    const k = KINDS[e.kind];
+    return `<li><time>${fmtT(e.t)}</time><span class="k" style="background:${k.color}">${k.label}</span><span>${esc(e.text)}</span></li>`;
+  }).join('') : '<li class="empty">Событий пока нет</li>');
 }
 
-
-function parseChannel(v) {
-  v = v.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^(www\.)?twitch\.tv\//, '').replace(/^#/, '').split(/[/?]/)[0];
-  return v.replace(/[^a-z0-9_]/g, '');
-}
-
-function start() {
-  const c = parseChannel($('chan').value);
-  if (!c) return setStatus('Введите имя канала', 'warn');
-  if (c === chan && !stopped) return;
-
-  manualStop = false; // Сбрасываем флаг ручной остановки
-  wasLive = true;     // Считаем, что мы в эфире (даже если подключились вручную)
-  
-  stop(true);
-  if (c !== chan) reset();
-  chan = c; 
-  $('chan').value = c; 
-  store('channel', c);
-  stopped = false; 
-  retry = 0;
-  $('go').textContent = 'Отключить';
-  connect();
-  startLiveCheck();
-}
-
-function stop(silent) {
-  stopped = true;
-  wasLive = false;
-  if (!silent) manualStop = true; // Только явный клик пользователя ставит этот флаг
-  
-  if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; }
-  $('go').textContent = 'Подключение';
-  stopLiveCheck();
-  viewerCount = 0;
-  $('live').className = 'live off';
-  $('liveText').textContent = 'Стрим оффлайн';
-  $('ratio').textContent = '—';
-  
-  if (!silent) {
-    setStatus('Остановлено', '');
-    reset();
-  }
-}
-
-$('go').onclick = () => stopped ? start() : stop();
-
-// Автоматическое переключение с задержкой 1 секунда после окончания ввода
-$('chan').addEventListener('input', () => {
-  clearTimeout(autoSwitchTimer);
-  autoSwitchTimer = setTimeout(() => {
-    const c = parseChannel($('chan').value);
-    if (c && c !== chan) {
-      start(); // Автоматически переключаем, если канал изменился
-    } else if (c) {
-      $('chan').value = c; // Просто форматируем ввод (убираем лишние символы)
-    }
-  }, 1000); // Ждем 1000 мс (1 секунду) тишины после ввода
-});
-
-// Оставляем Enter для мгновенного подключения, если пользователь не хочет ждать
-$('chan').addEventListener('keydown', e => { 
-  if (e.key === 'Enter') {
-    clearTimeout(autoSwitchTimer); // Отменяем отложенный запуск
-    start(); 
-  }
-});
-['w1', 'w2', 'w3', 'spikeMin', 'spikeSd', 'spikeDur'].forEach(id => {
-  const v = load(id); if (v !== null) $(id).value = v;
-  $(id).onchange = () => store(id, $(id).value);
-});
-
-// Загрузка и обработка списка исключений
-let savedExclude = load('exclude');
-if (!savedExclude) {
-  // Если пользователь ещё ничего не сохранял, задаём стандартных ботов по умолчанию
-  savedExclude = 'nightbot, moobot, streamelements, fossabot';
-  $('exclude').value = savedExclude;
-  store('exclude', savedExclude);
-} else {
-  $('exclude').value = savedExclude;
-}
-updateExcludeList();
-
-$('exclude').addEventListener('input', () => {
-  clearTimeout(window._excludeTimer);
-  window._excludeTimer = setTimeout(updateExcludeList, 500);
-});
-
-const ZONES = [
-  [25, 'тишина', '#8f95a8'], [50, 'норма', '#4fd1c5'], [75, 'интерес', '#f6c453'],
-  [90, 'хайп', '#ff8a5c'], [101, 'взрыв', '#ff4d6d']
-];
+// Если картинка эмоута не загрузилась — показываем текст
+$('topE').addEventListener('error', e => {
+  if (e.target.tagName === 'IMG') e.target.replaceWith(document.createTextNode(e.target.alt));
+}, true);
 
 function renderHype() {
   const now = Date.now();
   decayHype(now);
-  const dtRef = Math.max(0, (now - S.refT) / 1000);
+  S.ref = Math.max(w('floor') || 1, S.ref * .5 ** ((now - S.refT) / 120000), S.hype);
   S.refT = now;
-  S.ref = Math.max(w('floor') || 1, S.ref * Math.pow(0.5, dtRef / 120), S.hype);
   const level = Math.min(100, S.hype / S.ref * 100);
   const z = ZONES.find(zn => level < zn[0]);
   $('hcover').style.width = (100 - level) + '%';
@@ -825,25 +477,61 @@ function renderHype() {
   $('hypeBox').classList.toggle('hot', now < S.spikeUntil);
 }
 
+/* ---------- Управление ---------- */
+const parseChannel = v => v.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^(www\.)?twitch\.tv\//, '').replace(/^#/, '').split(/[/?]/)[0].replace(/[^a-z0-9_]/g, '');
+
+function start() {
+  const c = parseChannel($('chan').value);
+  if (!c) return setStatus('Введите имя канала', 'warn');
+  if (c === chan && timer) return;
+  if (c !== chan) { disconnect(); reset(); viewers = 0; live = null; }
+  chan = c; manual = false;
+  $('chan').value = c;
+  store('channel', c);
+  $('go').textContent = 'Стоп';
+  clearInterval(timer);
+  timer = setInterval(poll, 30000);
+  poll();
+  connect(); // не ждём ответа проверки эфира; оффлайн-канал отключится сам
+}
+
+function stop() {
+  manual = true;
+  clearInterval(timer); timer = null;
+  disconnect(); reset();
+  viewers = 0; live = null;
+  $('go').textContent = 'Старт';
+  $('live').className = 'live off';
+  $('liveText').textContent = '—';
+  setStatus('Остановлено');
+}
+
+$('go').onclick = () => timer ? stop() : start();
+$('chan').addEventListener('input', () => {
+  clearTimeout(switchT);
+  switchT = setTimeout(() => { const c = parseChannel($('chan').value); if (c && c !== chan) start(); }, 1000);
+});
+$('chan').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(switchT); start(); } });
+
+/* ---------- Настройки ---------- */
+const updateExclude = () => { excludeSet = new Set($('exclude').value.toLowerCase().split(/[,;\s]+/).filter(Boolean)); };
+SETTINGS.forEach(id => {
+  const v = load(id);
+  if (v !== null) $(id).value = v;
+  $(id).addEventListener('change', () => store(id, $(id).value));
+});
+$('exclude').addEventListener('input', () => { clearTimeout($('exclude')._t); $('exclude')._t = setTimeout(() => { updateExclude(); store('exclude', $('exclude').value); }, 500); });
+$('resetSettings').onclick = () => {
+  SETTINGS.forEach(id => { $(id).value = $(id).defaultValue; store(id, $(id).value); });
+  updateExclude();
+};
+updateExclude();
+
+/* ---------- Запуск ---------- */
 reset();
 setInterval(tick, 1000);
 setInterval(renderHype, 150);
-tick();
-renderHype();
-// Сброс всех настроек к значениям по умолчанию
-const DEFAULTS = {
-  w1: '1', w2: '5', w3: '8', tau: '15', floor: '40',
-  spikeMin: '3', spikeSd: '2', spikeDur: '15',
-  exclude: 'nightbot, moobot, streamelements, fossabot'
-};
-
-$('resetSettings').onclick = () => {
-  Object.entries(DEFAULTS).forEach(([id, val]) => {
-    $(id).value = val;
-    store(id, val);
-  });
-  updateExcludeList();
-};
+tick(); renderHype();
 const saved = load('channel');
 if (saved) { $('chan').value = saved; start(); }
 </script>
