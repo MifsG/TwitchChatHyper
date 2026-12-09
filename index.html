@@ -59,15 +59,24 @@ details label{display:flex;justify-content:space-between;align-items:center;marg
 details input{flex:none;width:64px}
 details input#exclude{flex:1;width:auto;min-width:120px}
 
-.roles{background:var(--panel);border-radius:8px;padding:10px;display:flex;gap:12px;align-items:center}
-.roles canvas{flex:none;width:120px;height:120px;display:block}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chart-box{background:var(--panel);border-radius:8px;padding:10px}
+.chart-box h3{margin:0 0 8px;font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline}
+.chart-box h3 small{color:var(--mut);font-weight:400;font-size:12px}
+
+.roles{display:flex;gap:12px;align-items:center}
+.roles canvas{flex:none;width:100px;height:100px;display:block}
 .legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.legend .row{display:flex;align-items:center;gap:6px;font-size:12px}
-.legend .dot{width:10px;height:10px;border-radius:50%;flex:none}
-.legend .dot.total{background:#f6c453;border:2px solid #1e212a;box-sizing:border-box}
+.legend .row{display:flex;align-items:center;gap:6px;font-size:11px}
+.legend .dot{width:8px;height:8px;border-radius:50%;flex:none}
 .legend .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .legend .val{color:var(--mut);font-variant-numeric:tabular-nums;font-weight:600}
-.legend .empty{color:var(--mut);font-size:12px;text-align:center;padding:20px 0}
+.legend .empty{color:var(--mut);font-size:11px;text-align:center;padding:10px 0}
+
+.rating-chart{display:flex;flex-direction:column;align-items:center;gap:8px}
+.rating-chart canvas{width:120px;height:120px;display:block}
+.rating-legend{text-align:center;font-size:12px;color:var(--mut);line-height:1.4;max-width:100%}
+.rating-legend b{color:var(--tx);font-size:14px;display:block;margin-bottom:4px}
 
 .status{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mut);font-size:12px;padding:6px 10px;background:var(--panel);border-radius:6px}
 .status-left{display:flex;align-items:center;gap:6px;min-width:0;flex:1;overflow:hidden}
@@ -105,17 +114,31 @@ details input{flex:none;width:64px}
   <div class="m"><b id="u5">0</b><span>чаттеров за 5 мин</span></div>
   <div class="m"><b id="tot">0</b><span>сообщений за стрим</span></div>
   <div class="m"><b id="usr">0</b><span>чаттеров за стрим</span></div>
+  <div class="m"><b id="inter">0</b><span>взаимодействий</span></div>
   <div class="m" style="grid-column:span 2"><b id="ratio">—</b><span>Чаттер/Зритель - Волвеченность%</span></div>
 </div>
 
-<div class="roles">
-  <canvas id="pie"></canvas>
-  <div class="legend" id="legend"></div>
+<div class="charts-grid">
+  <div class="chart-box">
+    <h3>Роли в чате</h3>
+    <div class="roles">
+      <canvas id="pie"></canvas>
+      <div class="legend" id="legend"></div>
+    </div>
+  </div>
+  <div class="chart-box">
+    <h3>Оценка чата <small id="ratingScore">0.0 / 10</small></h3>
+    <div class="rating-chart">
+      <canvas id="ratingPie"></canvas>
+      <div class="rating-legend" id="ratingLegend">Нет данных для оценки</div>
+    </div>
+  </div>
 </div>
 
 <div class="cols">
   <div class="box"><h3>Топ чаттеров</h3><ol id="topU"></ol></div>
   <div class="box"><h3>Топ эмоутов</h3><ol id="topE"></ol></div>
+  <div class="box"><h3>Топ пар<small>кто → кому</small></h3><ol id="topP"></ol></div>
   <div class="box"><h3>Топ слов</h3><ol id="topW"></ol></div>
 </div>
 
@@ -158,7 +181,8 @@ function load(k) { try { return localStorage.getItem(k); } catch (e) { return nu
 function reset() {
   S = { start: Date.now(), msgs: [], total: 0, seen: new Set(), users: new Map(),
         emotes: new Map(), words: new Map(), hype: 0, hypeT: Date.now(), ref: 0, refT: Date.now(), 
-        lastSeen: new Map(), evs: [], samples: [], spikes: [], peak: 0, spikeUntil: 0, lastSample: Date.now() };
+        lastSeen: new Map(), evs: [], inter: 0, interactions: [], pairs: new Map(), 
+        samples: [], spikes: [], peak: 0, spikeUntil: 0, lastSample: Date.now()};
 }
 
 function setStatus(text, cls) { $('st').textContent = text; $('dot').className = 'dot ' + (cls || ''); }
@@ -346,6 +370,18 @@ S.users.set(k, u);
 
   let text = m.text;
   if (text.startsWith('\x01ACTION ')) text = text.slice(8).replace(/\x01$/, '');
+  // Взаимодействия между зрителями: ответ (Reply) и @упоминания
+  const targets = new Set();
+  const rp = m.tags['reply-parent-user-login'];
+  if (rp) targets.add(rp.toLowerCase());
+  (text.match(/@([A-Za-z0-9_]{3,25})/g) || []).forEach(x => targets.add(x.slice(1).toLowerCase()));
+  targets.forEach(to => {
+    if (to === k || to === chan || isExcluded(to)) return;
+    S.inter++;
+    S.interactions.push({ t: Date.now(), from: k, to });
+    const key = name + ' → ' + to;
+    S.pairs.set(key, (S.pairs.get(key) || 0) + 1);
+  });
   let masked = text;
   if (m.tags.emotes) {
     m.tags.emotes.split('/').forEach(g => {
@@ -456,6 +492,133 @@ function drawRoles(rMod, rVip, rSub, rVwr) {
       </div>`;
     }).join('');
 }
+function calculateAndDrawRating(u5, viewerCount, rMod, rSub, rVwr, totalActive, socialPct) {
+  let score = 0;
+
+  if (u5 === 0 || viewerCount === 0) {
+    drawRatingGauge(0, 0);
+    return;
+  }
+
+  // 1. Модераторы (макс. 2 балла). Норма: ≤ 30%
+  const modRatio = totalActive > 0 ? rMod / totalActive : 0;
+  if (modRatio <= 0.30) {
+    score += 2;
+  } else {
+    score += 2 * (0.30 / modRatio);
+  }
+
+  // 2. Саб vs Зрители (макс. 3 балла). Норма: сабы ≤ 50%
+  const baseChat = rSub + rVwr;
+  if (baseChat > 0) {
+    const subRatio = rSub / baseChat;
+    if (subRatio <= 0.50) {
+      score += 3;
+    } else {
+      score += 3 * (0.50 / subRatio);
+    }
+  } else {
+    score += 3;
+  }
+
+  // 3. Вовлеченность (макс. 5 баллов)
+  const actualEng = (u5 / viewerCount) * 100;
+  let idealEng = 55;
+  if (viewerCount <= 30) idealEng = 55;
+  else if (viewerCount <= 100) idealEng = 55 - ((viewerCount - 30) / 70) * 15;
+  else if (viewerCount <= 1000) idealEng = 40 - ((viewerCount - 100) / 900) * 30;
+  else if (viewerCount <= 10000) idealEng = 10 - ((viewerCount - 1000) / 9000) * 5;
+  else idealEng = 5;
+
+  if (actualEng >= idealEng) {
+    score += 5;
+  } else {
+    score += 5 * (actualEng / idealEng);
+  }
+
+  // 4. Штраф за социальность > 20%
+  // За каждые 10% превышения порога - 1 балл, максимум штраф 3 балла
+  let penalty = 0;
+  if (socialPct > 20) {
+    penalty = Math.min(3, (socialPct - 20) / 10);
+  }
+  score = Math.max(0, score - penalty);
+
+  const finalScore = Math.min(10, score).toFixed(1);
+  $('ratingScore').textContent = `${finalScore} / 10`;
+  
+  drawRatingGauge(finalScore, socialPct);
+}
+
+function drawRatingGauge(score, socialPct) {
+  const c = $('ratingPie'), dpr = window.devicePixelRatio || 1;
+  const size = 120;
+  if (c.width !== size * dpr || c.height !== size * dpr) {
+    c.width = size * dpr; c.height = size * dpr;
+  }
+  const x = c.getContext('2d');
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.clearRect(0, 0, size, size);
+
+  const cx = size / 2, cy = size / 2, r = size / 2 - 4;
+
+  if (score === 0) {
+    x.beginPath();
+    x.arc(cx, cy, r, 0, Math.PI * 2);
+    x.strokeStyle = '#2e3240';
+    x.lineWidth = 8;
+    x.stroke();
+    $('ratingLegend').innerHTML = '<b style="color:#8f95a8">Нет данных</b>';
+    return;
+  }
+
+  const pct = score / 10;
+  let color = '#ff4d6d';
+  let statusText = 'Низкая активность';
+  
+  if (score >= 7) {
+    color = '#68d391';
+    statusText = 'Отличный чат';
+  } else if (score >= 4) {
+    color = '#f6c453';
+    statusText = 'Нормальный чат';
+  }
+
+  x.beginPath();
+  x.arc(cx, cy, r, 0, Math.PI * 2);
+  x.fillStyle = '#2e3240';
+  x.fill();
+
+  x.beginPath();
+  x.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * pct));
+  x.lineTo(cx, cy);
+  x.fillStyle = color;
+  x.fill();
+
+  x.beginPath();
+  x.arc(cx, cy, r * 0.65, 0, Math.PI * 2);
+  x.fillStyle = '#18181B';
+  x.fill();
+
+  x.fillStyle = color;
+  x.font = 'bold 26px system-ui';
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.fillText(score, cx, cy - 6);
+  x.fillStyle = '#8f95a8';
+  x.font = '12px system-ui';
+  x.fillText('/ 10', cx, cy + 14);
+
+  // Легенда: статус + социальность
+  const socialColor = socialPct > 20 ? '#ff6b6b' : '#8f95a8';
+  const socialWarn = socialPct > 20 ? ' ⚠️' : '';
+  $('ratingLegend').innerHTML = `
+    <b style="color:${color}">${statusText}</b>
+    <div style="margin-top:4px;font-size:11px">
+      Социальность: <span style="color:${socialColor}">${socialPct.toFixed(1)}%${socialWarn}</span>
+    </div>
+  `;
+}
 
 function tick() {
   const now = Date.now();
@@ -471,6 +634,15 @@ function tick() {
 
   const idx300 = S.msgs.findIndex(x => x.t >= now - 300000);
   const u5 = idx300 === -1 ? 0 : new Set(S.msgs.slice(idx300).map(x => x.u)).size;
+
+  // Социальность: уникальные участники взаимодействий за 5 минут
+  const idxInt = S.interactions.findIndex(x => x.t >= now - 300000);
+  if (idxInt > 0) S.interactions.splice(0, idxInt);
+  const recentInt = idxInt === -1 ? [] : S.interactions;
+  const interactors = new Set();
+  recentInt.forEach(i => { interactors.add(i.from); interactors.add(i.to); });
+  const socialCount = interactors.size;
+  const socialPct = u5 > 0 ? (socialCount / u5) * 100 : 0;
   
   S.peak = Math.max(S.peak, m1);
 
@@ -497,6 +669,7 @@ if (now - S.lastSample >= 5000) {
   $('u5').textContent = u5;
   $('tot').textContent = S.total;
   $('usr').textContent = S.seen.size;
+  $('inter').textContent = S.inter;
 // Соотношение чаттеров к зрителям
 if (viewerCount > 0) {
   const activeChatters = u5; // Чаттеры за последние 5 минут
@@ -513,7 +686,9 @@ for (const u of S.users.values()) {
   else if (u.role === 'sub') rSub++;
   else rVwr++;
 }
+const totalActive = rMod + rVip + rSub + rVwr;
 drawRoles(rMod, rVip, rSub, rVwr);
+calculateAndDrawRating(u5, viewerCount, rMod, rSub, rVwr, totalActive, socialPct);
 
   const top = (map, f) => [...map.entries()].sort((a, b) => f(b[1]) - f(a[1])).slice(0, 10);
 
@@ -532,10 +707,15 @@ drawRoles(rMod, rVip, rSub, rVwr);
     return `<li style="font-size:${fontSize(i)}"><span title="${title}"><img class="emote" src="${url}" alt="${esc(v.name)}" style="height:${emoteSize}px" onerror="this.replaceWith(document.createTextNode('${esc(v.name).replace(/'/g, "\\'")}'))"><span style="color:var(--mut);font-size:0.85em">${esc(v.name)}</span></span><span>${v.n}</span></li>`;
   }).join('') || '<li class="empty">Эмоутов пока нет</li>';
 
+  $('topP').innerHTML = top(S.pairs, v => v).map(([k, v], i) =>
+    `<li style="font-size:${fontSize(i)}"><span>${esc(k)}</span><span>${v}</span></li>`
+  ).join('') || '<li class="empty">Пока пусто</li>';
+  
   $('topW').innerHTML = top(S.words, v => v).map(([k, v], i) => 
     `<li style="font-size:${fontSize(i)}"><span>${esc(k)}</span><span>${v}</span></li>`
   ).join('') || '<li class="empty">Слов пока нет</li>';
 }
+
 
 function parseChannel(v) {
   v = v.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^(www\.)?twitch\.tv\//, '').replace(/^#/, '').split(/[/?]/)[0];
